@@ -274,8 +274,8 @@ export default {
     addPreflight: {
       checking: 'Vérification de la connexion...',
       warning: 'Certaines vérifications de connexion ont échoué. Cette imprimante pourrait apparaître hors ligne. Examinez les vérifications ci-dessous, corrigez ce que vous pouvez, ou enregistrez quand même.',
-      back: 'Retour',
       saveAnyway: 'Enregistrer quand même',
+      checkAgain: 'Vérifier à nouveau',
     },
     title: 'Imprimantes',
     addPrinter: 'Ajouter une imprimante',
@@ -303,6 +303,8 @@ export default {
       nozzle: 'Buse',
       bed: 'Plateau',
       chamber: 'Chambre',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Buse {{n}}',
     },
     heaterHistory: {
       title: 'Historique des chauffages',
@@ -376,7 +378,14 @@ export default {
         snapshotInterval: 'Intervalle de capture (secondes)',
         snapshotIntervalHint: 'À quelle fréquence les vignettes hors direct récupèrent une nouvelle capture.',
         statusOverlay: 'Overlay de statut',
-        statusOverlayHint: 'Compact : badge de statut seul. Complet : + progression, couche, temps restant.',
+        statusOverlayHint: 'Compact : badge de statut seul. Complet : + progression, couche, temps restant, heure de fin, températures.',
+        controls: 'Commandes des tuiles',
+        controlsHint: 'Pause, arrêt et éclairage de la chambre sur chaque tuile : au survol ou toujours. Les écrans tactiles les affichent toujours.',
+      },
+      eta: 'fin {{time}}',
+      controlsMode: {
+        hover: 'Au survol',
+        always: 'Toujours',
       },
     },
     // Controls
@@ -552,6 +561,7 @@ export default {
       unloadInitiated: 'Déchargement du filament…',
       failedToLoad: 'Échec du chargement du filament',
       failedToUnload: 'Échec du déchargement du filament',
+      unloadAms3h: 'Déchargement de l\'emplacement {{n}}. Quand l\'imprimante le demande, retirez le filament de l\'AMS 3H à la main.',
     },
     // Connection status
     connection: {
@@ -631,6 +641,8 @@ export default {
       fromPrinterSettings: 'Depuis les paramètres imprimante',
       modelOptional: 'Modèle (optionnel)',
       saveChanges: 'Enregistrer les modifications',
+      dispatchPriorityLabel: 'Priorité pour les travaux de modèle quelconque',
+      dispatchPriorityHelp: "Utilisée quand l'ordre des imprimantes pour les travaux de modèle quelconque est sur la priorité des imprimantes. Le plus petit nombre est choisi en premier ; vide passe en dernier.",
     },
     // Skip objects
     skipObjects: {
@@ -798,6 +810,7 @@ export default {
       scheduleFailedUnknown: 'Erreur inconnue',
       scheduleFailedDidNotStart: 'L\'imprimante a accepté la commande, mais l\'AMS n\'a pas commencé le séchage',
       dismissFailed: 'Masquer',
+      ams3hDryerSlots: 'L\'AMS 3H ne sèche que les emplacements {{a}} et {{b}}',
     },
     amsBackup: {
       titleOn: "AMS Filament Backup est ACTIVÉ. Cliquez pour désactiver.",
@@ -991,6 +1004,11 @@ export default {
     dropNotSliced: "Ce fichier ne contient pas de G-code tranché. Tranchez-le d'abord, puis imprimez-le.",
     dropToPrint: 'Déposer pour imprimer',
     dropToQueue: 'Déposer pour mettre en file',
+    showAccessCode: 'Afficher le code d\'accès',
+    hideAccessCode: 'Masquer le code d\'accès',
+    externalInputsEmpty: 'Les {{count}} entrées externes sont vides',
+    nozzleRackMounted: 'Sur la tête d\'outil',
+    nozzlePrintTime: "Temps d'impression",
   },
 
   // Archives page
@@ -1237,6 +1255,8 @@ export default {
       download: 'Télécharger',
       edit: 'Modifier',
       delete: 'Supprimer',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: 'Total de {{count}} impressions',
     },
     calendar: {
       today: 'Aujourd\'hui',
@@ -2058,6 +2078,37 @@ export default {
     noPermissionEditIntervals: 'Pas d\'autorisation modification intervalles',
     // Configure link
     configureSettings: 'Configurer types et intervalles',
+    // Maintenance log
+    resetDialogTitle: 'Réinitialiser « {{task}} » ?',
+    resetDialogMessage: 'Marque cette tâche comme effectuée sur {{printer}} et redémarre son intervalle. La réinitialisation est ajoutée au journal de maintenance de l\'imprimante.',
+    commentLabel: 'Commentaire (facultatif)',
+    commentPlaceholder: 'Ce qui a été fait, pièces utilisées, remarques…',
+    log: 'Journal',
+    viewLog: 'Voir le journal de maintenance',
+    logTitle: 'Journal de maintenance : {{printer}}',
+    logEmpty: 'Aucune maintenance n\'a encore été enregistrée pour cette imprimante.',
+    logShowing: '{{shown}} sur {{total}} affichés',
+    loadMore: 'Charger plus',
+    exportCsv: 'Exporter en CSV',
+    exportAll: 'Exporter le journal',
+    exportAllHint: 'Télécharger en CSV le journal de maintenance de toutes les imprimantes visibles, y compris les imprimantes supprimées si vous voyez toutes les imprimantes',
+    performedBy: 'par {{user}}',
+    atPrintHours: 'à {{hours}} h d\'impression',
+    exportFailed: 'Échec de l\'export : {{error}}',
+    logLoadFailed: 'Impossible de charger le journal de maintenance : {{error}}',
+    cleanUp: 'Nettoyer',
+    cleanUpLog: 'Nettoyer le journal',
+    cleanUpHint: 'Supprimer les anciennes entrées du journal de maintenance de toutes les imprimantes visibles',
+    cleanUpTitle: 'Supprimer les anciennes entrées du journal ?',
+    cleanUpMessage: 'Supprime définitivement les entrées du journal de maintenance de {{printer}} plus anciennes que le nombre de jours ci-dessous. Exportez d\'abord le journal pour en garder une copie.',
+    cleanUpMessageAll: 'Supprime définitivement les entrées du journal de maintenance plus anciennes que le nombre de jours ci-dessous, pour toutes les imprimantes visibles, y compris les imprimantes supprimées si vous voyez toutes les imprimantes. Exportez d\'abord le journal pour en garder une copie.',
+    cleanUpOlderThan: 'Supprimer les entrées de plus de (jours)',
+    cleanUpDone: 'Entrées du journal supprimées : {{deleted}}',
+    deleteEntry: 'Supprimer l\'entrée',
+    deleteEntryTitle: 'Supprimer cette entrée du journal ?',
+    deleteEntryMessage: '« {{task}} » du {{date}} est définitivement retiré du journal de maintenance. La dernière réinitialisation de la tâche reste inchangée.',
+    entryDeleted: 'Entrée du journal supprimée',
+    deleteFailed: 'Échec de la suppression : {{error}}',
   },
 
   // Settings page
@@ -2091,6 +2142,7 @@ export default {
       twoFa: 'Authentification 2FA',
       oidc: 'SSO / OIDC',
       security: 'Sécurité',
+      wled: 'WLED',
     },
     ldap: {
       title: 'Authentification LDAP',
@@ -2902,7 +2954,7 @@ export default {
     styleChristmasRealistic: 'Noël (réaliste)',
     themeToggleHint: 'Basculer entre le mode sombre, clair et système avec l\'icône dans la barre latérale.',
     autoArchivePrints: 'Archiver automatiquement les impressions',
-    autoArchiveDescription: 'Sauvegarder automatiquement les fichiers 3MF à la fin des impressions. Désactivé : aucune imprimante n\'archive les impressions lancées en dehors de Printbuddy.',
+    autoArchiveDescription: "Archiver les impressions lancées en dehors de Printbuddy (depuis le trancheur ou l'imprimante) : fichier 3MF, historique, statistiques et coût. Désactivé : ces impressions manquent dans l'archive et les statistiques ; l'inventaire des bobines compte toujours leur filament.",
     captureFinishPhotoDescription: 'Prendre une photo avec la caméra de l\'imprimante à la fin de l\'impression. Printbuddy enregistre un court timelapse pendant l\'impression afin que la photo puisse provenir du moment précédant l\'abaissement du plateau ; le fichier du timelapse est conservé si vous avez activé le timelapse pour cette impression, sinon il est supprimé automatiquement après la capture de la photo.',
     finishPhotoRestorePlate: 'Remonter le plateau pour la photo finale',
     finishPhotoRestorePlateDescription: 'L\'imprimante abaisse le plateau d\'environ 100 mm à la fin d\'une impression, plaçant l\'objet terminé sous le cadrage de la caméra. Printbuddy le remonte juste au-dessus de la dernière couche imprimée, prend la photo, puis le rabaisse. Ignoré si la hauteur d\'impression est inconnue ou si un autre travail est en file d\'attente.',
@@ -3277,6 +3329,14 @@ export default {
         },
       },
     },
+    dispatchOrderTitle: 'Ordre des imprimantes pour les travaux de modèle quelconque',
+    dispatchOrderDescription: "Quand un travail est mis en file pour n'importe quelle imprimante d'un modèle, ce réglage décide laquelle de celles qui peuvent le prendre le reçoit. Une imprimante occupée, hors ligne ou à court de filament est passée, quel que soit l'ordre.",
+    dispatchOrderLabel: "Choisir l'imprimante",
+    dispatchOrderFewestHours: "Avec le moins d'heures d'impression (par défaut)",
+    dispatchOrderMostHours: "Avec le plus d'heures d'impression",
+    dispatchOrderLeastRecentlyUsed: 'Inactive depuis le plus longtemps',
+    dispatchOrderPriority: 'Selon la priorité de chaque imprimante',
+    dispatchOrderHelp: "Le moins d'heures répartit l'usure sur le parc. Le plus d'heures use d'abord les machines proches du remplacement. Inactive depuis le plus longtemps suit la dernière impression terminée de chaque imprimante, et celle qui n'a jamais imprimé passe en premier. Selon la priorité suit le champ Priorité des réglages de chaque imprimante : le plus petit nombre d'abord, celles sans valeur en dernier.",
   },
 
   // Notifications (for push notifications)
@@ -4250,7 +4310,6 @@ export default {
       groupAction: 'Grouper comme versions',
       groupTooltip: 'Marquer ces fichiers comme le même travail tranché pour différentes imprimantes',
       grouped: '{{count}} fichiers groupés comme versions',
-      printAlternatives: 'Imprimer ({{count}} alternatives)',
     },
     title: 'Gestionnaire de fichiers',
     subtitle: 'Organisez vos fichiers d\'impression',
@@ -4524,6 +4583,7 @@ export default {
       thumbnailGenerated: 'Vignette générée',
       failedToGenerateThumbnail: 'Échec vignette : {{error}}',
     },
+    printFiles: 'Imprimer ({{count}} fichiers)',
   },
 
   // Projects
@@ -5383,6 +5443,13 @@ export default {
       deleteTitle: 'Supprimer le profil par défaut',
       deleteMessage: 'Supprimer le profil par défaut de {{product}} ? Les bobines qui ont déjà ses profils les gardent.',
       deleteFailed: 'Impossible de supprimer le profil par défaut',
+      search: 'Rechercher par produit, couleur ou profil',
+      noMatch: 'Aucun profil par défaut ne correspond',
+      presetsCount: 'Profils d\'imprimante : {{count}}',
+      kProfilesCount: 'Profils K : {{count}}',
+      applyAll: 'Tout appliquer',
+      applyAllHelp: 'Complète ce qui manque aux bobines actives à partir de tous les profils par défaut. Rien de ce qu\'elles ont déjà n\'est modifié.',
+      applyAllFailed: '{{failed}} profils par défaut n\'ont pas pu être appliqués ; complété sur {{updated}} bobines',
     },
     suppliers: {
       label: 'Fournisseurs',
@@ -5669,6 +5736,7 @@ export default {
     noSpoolmanFilaments: 'Aucun filament trouvé dans le catalogue Spoolman',
     spoolmanFilamentColorSwatch: 'Couleur du filament',
     spoolmanCatalogLoadFailed: 'Impossible de charger le catalogue Spoolman',
+    clearPreset: 'Retirer le preset',
   },
 
   // Timelapse
@@ -5808,6 +5876,18 @@ export default {
     noPrintableCostCenters: 'Aucun centre de coûts actif n’est disponible pour l’impression. Demandez à un administrateur de vous accorder l’accès à l’impression.',
     askForOutcome: 'Demander le résultat',
     askForOutcomeTitle: 'Demander comment l’impression s’est déroulée une fois terminée',
+    multiFile: {
+      groupLabel: 'Ce que deviennent les fichiers sélectionnés',
+      alternatives: 'Alternatives',
+      separate: 'Tâches séparées',
+      alternativesHint: 'Une seule tâche. La première imprimante compatible qui se libère imprime son fichier.',
+      separateHint: 'Un élément de file par fichier, ajouté dans l\'ordre ci-dessous. Les options s\'appliquent à chaque élément.',
+      alternativesBlocked: 'Plusieurs fichiers sont tranchés pour {{model}}. Les alternatives exigent un modèle d\'imprimante différent pour chaque fichier.',
+      orderTitle: 'Ordre dans la file',
+      incompatible: 'Impossible d\'envoyer aux imprimantes {{model}} : {{files}}',
+      notSlicedFor: 'Non tranché pour {{model}} : {{files}}',
+      failed: 'Non mis en file : {{filename}} ({{message}}). Mis en file avant : {{queued}}.',
+    },
   },
 
   // Backup
@@ -6901,6 +6981,9 @@ export default {
     connectionSuccess: 'Connexion réussie',
     noSwitchesInSwitchbar: 'Aucun commutateur dans la barre',
     enableSwitchbarHint: 'Activez "Afficher dans la barre de commutateurs" dans Paramètres > Smart Plugs',
+    mqttEnergyTotalPathHint: "ex. ENERGY.Total",
+    mqttEnergyTotalHint:
+      "Un compteur cumulé qui ne se remet jamais à zéro, sur le même topic (Tasmota : ENERGY.Total). L'énergie par impression en a besoin : un compteur journalier repart de zéro à minuit, donc une impression passant minuit perdait son énergie. Laissez vide pour utiliser la valeur d'énergie ci-dessus pour les deux, comme avant.",
   },
 
   // Notifications
@@ -7014,7 +7097,7 @@ export default {
     amsTemperatureHigh: 'Température AMS élevée',
     amsTemperatureHighDescription: 'La température de l\'AMS standard dépasse le seuil',
     amsDryingSuspendedTitle: 'Séchage automatique suspendu',
-    amsDryingSuspendedDescription: 'Le séchage automatique a abandonné une unité AMS car l\'humidité n\'est jamais descendue sous le seuil',
+    amsDryingSuspendedDescription: "Le séchage automatique a abandonné une unité AMS : l'humidité n'est jamais descendue sous le seuil, ou l'unité n'a jamais commencé à chauffer",
     amsHtHumidityHigh: 'Humidité AMS-HT élevée',
     amsHtHumidityHighDescription: 'L\'humidité de l\'AMS-HT dépasse le seuil',
     amsHtTemperatureHigh: 'Température AMS-HT élevée',
@@ -7631,7 +7714,7 @@ export default {
         pass: 'L\'imprimante signale que cette option est activée — les fichiers envoyés seront stockés sur la carte SD et les archives auront des miniatures et des métadonnées slicer.',
         fail: 'L\'imprimante signale que cette option est désactivée. Activez « Stocker les fichiers envoyés sur stockage externe » — sur les firmwares récents (P2S 01.02 / Bambu Studio 2.6+) l\'interrupteur se trouve dans les Paramètres d\'impression de l\'imprimante ; sur les versions antérieures, il est dans l\'onglet Périphérique de Bambu Studio / OrcaSlicer. Sans cette option, chaque impression archivée est dépourvue de miniature et de métadonnées slicer.',
         skip: 'Non vérifié — une connexion MQTT active est requise. Sur les slicers plus anciens où ce paramètre n\'existe que dans le slicer, l\'imprimante ne le signale pas, donc cette vérification passe même si l\'option est désactivée — vérifiez l\'étape 4 de l\'installation manuellement.',
-        skip_unsupported_model: 'Ce modèle a un emplacement SD mais aucun moyen d\'activer l\'option — le firmware actuel de la série P1 n\'affiche pas le bouton dans Bambu Studio et l\'imprimante n\'a pas d\'écran. Il n\'y a rien à corriger ici ; les impressions archivées peuvent manquer de miniatures et de métadonnées du slicer jusqu\'à ce que Bambu Lab l\'ajoute par firmware.',
+        skip_unsupported_model: "Ce modèle ne permet pas d'activer l'option : avec le firmware actuel, ni l'imprimante ni Bambu Studio ne la proposent. Rien à corriger ici ; les impressions archivées peuvent manquer de miniatures et de métadonnées du slicer jusqu'à ce que Bambu Lab l'ajoute.",
         fail_no_media: 'L\'option est activée, mais l\'imprimante ne signale ni carte ni clé dans son emplacement : les fichiers envoyés n\'ont nulle part où aller. Insérez-en une et relancez une impression — d\'ici là, chaque impression archivée sera dépourvue de miniature et de métadonnées slicer.',
         warn_internal_storage: 'L\'option est activée et un stockage est présent, mais la dernière impression est tout de même allée dans le stockage interne de l\'imprimante, que Printbuddy ne peut pas lire. Sur les séries H2, P2S et X2D, le bouton « Imprimer » de Bambu Studio y envoie toujours, quel que soit ce réglage. Les impressions sont archivées avec leur nom et leurs durées, mais sans miniature ni métadonnées slicer. Pour des archives complètes, lancez les impressions depuis Printbuddy ou tranchez dans OrcaSlicer, ou bien dans Bambu Studio utilisez « Envoyer » avec « Externe » puis lancez l\'impression.',
         warn_internal_history: 'L\'option est activée et un stockage est présent, mais la dernière impression est partie d\'un fichier déjà présent sur l\'imprimante : une réimpression depuis son écran, un lancement depuis Handy ou un fichier envoyé plus tôt. Cette bibliothèque réside dans le stockage interne, que Printbuddy ne peut pas lire, et aucun réglage n\'y change rien, puisque rien n\'a été envoyé pour cette impression. Elle reste archivée avec son nom et ses durées, mais sans miniature ni métadonnées slicer. Pour des archives complètes, lancez les impressions depuis Printbuddy ou envoyez-les depuis le trancheur.',
@@ -8897,5 +8980,13 @@ export default {
     lockedHint: 'Verrouillé sur Imprimantes, Archives et Maintenance. Les imprimantes des autres emplacements sont masquées.',
     allLocations: 'Tous les emplacements',
     noPrintersAtLocation: 'Aucune imprimante avec maintenance à {{location}}.',
+  },
+  // Settings page
+  wled: {
+    connectionSection: 'Connexion', mappingSection: 'Association des états', testConnection: 'Tester la connexion', notTested: 'Non testé', connected: 'Connecté à WLED{{name}}{{version}}', notReachable: 'Impossible de se connecter à WLED.', testPreset: 'Tester', presetTested: 'Préréglage activé', presetTestFailed: 'Impossible d’activer le préréglage', mappingSummary: 'États configurés : {{configured}} · États désactivés : {{disabled}}',
+    title: 'WLED', description: 'Les couleurs, effets et préréglages sont gérés directement dans WLED. Printbuddy associe uniquement les états de l’imprimante aux préréglages existants.',
+    printer: 'Imprimante', enabled: 'Activer l’intégration WLED', baseUrl: 'URL WLED', loadPresets: 'Charger les préréglages', online: '{{count}} préréglages chargés', offlineHint: 'WLED est indisponible. Les ID enregistrés sont conservés.', noPrinters: 'Aucune imprimante configurée.', noPreset: 'Désactivé — aucun préréglage', savedUnavailable: 'Préréglage {{id}} enregistré — indisponible', finishedTimeout: 'Délai après fin (secondes)', finishedTimeoutHint: 'Passe ensuite du préréglage Terminé à Inactif. 0 désactive le délai.', saved: 'Paramètres WLED enregistrés', saveError: 'Impossible d’enregistrer les paramètres WLED',
+    presetSegmentHint: 'Sélectionnez le segment cible lors de la création du préréglage dans WLED et activez « Checked segments only ». À l’exécution, Printbuddy active uniquement le préréglage configuré.',
+    status: { idle: 'Inactive', prepare: 'Préparation', printing: 'Impression', paused: 'En pause', finished: 'Terminée', error: 'Échec / Erreur', queue_waiting: 'En attente du retrait du plateau', filament_problem: 'Problème de filament', hms_error: 'Erreur HMS', offline: 'Hors ligne' },
   },
 };

@@ -273,8 +273,8 @@ export default {
     addPreflight: {
       checking: '接続を確認しています...',
       warning: '一部の接続チェックに失敗しました。このプリンターはオフラインと表示される可能性があります。下のチェックを確認し、可能な範囲で修正するか、そのまま保存してください。',
-      back: '戻る',
       saveAnyway: 'そのまま保存',
+      checkAgain: '再確認',
     },
     title: 'プリンター',
     addPrinter: 'プリンターを追加',
@@ -302,6 +302,8 @@ export default {
       nozzle: 'ノズル',
       bed: 'ベッド',
       chamber: 'チャンバー',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'ノズル {{n}}',
     },
     heaterHistory: {
       title: 'ヒーター履歴',
@@ -375,7 +377,14 @@ export default {
         snapshotInterval: 'スナップショット間隔（秒）',
         snapshotIntervalHint: '非ライブのタイルが新しいスナップショットを取得する頻度。',
         statusOverlay: 'ステータス表示',
-        statusOverlayHint: 'コンパクト：状態バッジのみ。フル：＋進捗・レイヤー・残り時間。',
+        statusOverlayHint: 'コンパクト：状態バッジのみ。フル：＋進捗・レイヤー・残り時間・完了予定時刻・温度。',
+        controls: 'タイルの操作',
+        controlsHint: '各タイルの一時停止・停止・庫内ライト：ホバー時または常に表示。タッチ画面では常に表示されます。',
+      },
+      eta: '完了予定 {{time}}',
+      controlsMode: {
+        hover: 'ホバー時',
+        always: '常に',
       },
     },
     // Controls
@@ -551,6 +560,7 @@ export default {
       unloadInitiated: 'フィラメントをアンロード中…',
       failedToLoad: 'フィラメントのロードに失敗',
       failedToUnload: 'フィラメントのアンロードに失敗',
+      unloadAms3h: 'スロット {{n}} をアンロード中です。プリンターに指示されたら、AMS 3H からフィラメントを手で引き戻してください。',
     },
     // Connection status
     connection: {
@@ -630,6 +640,8 @@ export default {
       fromPrinterSettings: 'プリンターの設定から取得',
       modelOptional: 'モデル（任意）',
       saveChanges: '変更を保存',
+      dispatchPriorityLabel: '機種指定ジョブの優先度',
+      dispatchPriorityHelp: '機種指定ジョブのプリンター順序が「各プリンターの優先度順」のときに使われます。小さい数字が先に選ばれ、空欄は最後です。',
     },
     // Skip objects
     skipObjects: {
@@ -797,6 +809,7 @@ export default {
       scheduleFailedUnknown: '不明なエラー',
       scheduleFailedDidNotStart: 'プリンターはコマンドを受け付けましたが、AMSは乾燥を開始しませんでした',
       dismissFailed: '閉じる',
+      ams3hDryerSlots: 'AMS 3H で乾燥できるのはスロット {{a}} と {{b}} だけです',
     },
     amsBackup: {
       titleOn: 'AMSフィラメントバックアップはONです。クリックして無効化します。',
@@ -990,6 +1003,11 @@ export default {
     dropNotSliced: 'このファイルにはスライス済みの G-code がありません。先にスライスしてから印刷してください。',
     dropToPrint: 'ドロップして印刷',
     dropToQueue: 'ドロップしてキューに追加',
+    showAccessCode: 'アクセスコードを表示',
+    hideAccessCode: 'アクセスコードを隠す',
+    externalInputsEmpty: '{{count}} 個の外部入力はすべて空です',
+    nozzleRackMounted: 'ツールヘッドに装着中',
+    nozzlePrintTime: '印刷時間',
   },
 
   // Archives page
@@ -1236,6 +1254,8 @@ export default {
       download: 'ダウンロード',
       edit: '編集',
       delete: '削除',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: '{{count}} 回の印刷の合計',
     },
     calendar: {
       today: '今日',
@@ -2058,6 +2078,37 @@ export default {
     noPermissionEditIntervals: 'メンテナンス間隔を編集する権限がありません',
     // Configure link
     configureSettings: 'メンテナンスタイプと間隔を設定',
+    // Maintenance log
+    resetDialogTitle: '「{{task}}」をリセットしますか？',
+    resetDialogMessage: '{{printer}} でこのタスクを完了済みにし、間隔を再開します。リセットはプリンターのメンテナンスログに記録されます。',
+    commentLabel: 'コメント（任意）',
+    commentPlaceholder: '実施内容、使用部品、気づいた点など…',
+    log: 'ログ',
+    viewLog: 'メンテナンスログを表示',
+    logTitle: 'メンテナンスログ: {{printer}}',
+    logEmpty: 'このプリンターのメンテナンス記録はまだありません。',
+    logShowing: '{{total}} 件中 {{shown}} 件を表示',
+    loadMore: 'さらに読み込む',
+    exportCsv: 'CSV をエクスポート',
+    exportAll: 'ログをエクスポート',
+    exportAllHint: '表示できるすべてのプリンターのメンテナンスログを CSV でダウンロード（すべてのプリンターを表示できる場合は削除済みのプリンターも含む）',
+    performedBy: '実施者: {{user}}',
+    atPrintHours: '印刷時間 {{hours}} h 時点',
+    exportFailed: 'エクスポートに失敗しました: {{error}}',
+    logLoadFailed: 'メンテナンスログを読み込めませんでした: {{error}}',
+    cleanUp: '整理',
+    cleanUpLog: 'ログを整理',
+    cleanUpHint: '表示できるすべてのプリンターの古いメンテナンスログを削除',
+    cleanUpTitle: '古いログを削除しますか？',
+    cleanUpMessage: '{{printer}} のメンテナンスログのうち、下で指定した日数より古いエントリーを完全に削除します。コピーを残すには、先にログをエクスポートしてください。',
+    cleanUpMessageAll: '表示できるすべてのプリンターについて、下で指定した日数より古いメンテナンスログのエントリーを完全に削除します（すべてのプリンターを表示できる場合は削除済みのプリンターも含む）。コピーを残すには、先にログをエクスポートしてください。',
+    cleanUpOlderThan: '次の日数より古いエントリーを削除（日）',
+    cleanUpDone: '削除したログエントリー: {{deleted}}',
+    deleteEntry: 'エントリーを削除',
+    deleteEntryTitle: 'このログエントリーを削除しますか？',
+    deleteEntryMessage: '{{date}} の「{{task}}」をメンテナンスログから完全に削除します。タスクの最終リセットはそのまま残ります。',
+    entryDeleted: 'ログエントリーを削除しました',
+    deleteFailed: '削除に失敗しました: {{error}}',
   },
 
   // Settings page
@@ -2091,6 +2142,7 @@ export default {
       twoFa: '二段階認証',
       oidc: 'SSO / OIDC',
       security: 'セキュリティ',
+      wled: 'WLED',
     },
     ldap: {
       title: 'LDAP認証',
@@ -2904,7 +2956,7 @@ export default {
     themeToggleHint: 'サイドバーのアイコンでダーク、ライト、システムモードを切り替えます。',
     // Archive
     autoArchivePrints: '印刷を自動アーカイブ',
-    autoArchiveDescription: '印刷完了時に3MFファイルを自動保存。オフの場合、Printbuddy 以外から開始された印刷はどのプリンターでもアーカイブされません。',
+    autoArchiveDescription: 'Printbuddy 以外（スライサーまたはプリンター）から開始された印刷をアーカイブします：3MF ファイル、印刷履歴、統計、コスト。オフの場合、これらの印刷はアーカイブと統計に含まれません。スプール在庫ではフィラメント使用量が引き続き記録されます。',
     captureFinishPhotoDescription: '印刷完了時にプリンターカメラから写真を撮影します。Printbuddy は印刷中に短いタイムラプスを記録し、ベッドが下がる前の瞬間から写真を取得できるようにします。この印刷でタイムラプスを有効にしていた場合はタイムラプスファイルが保存され、それ以外の場合は写真の取得後に自動的に削除されます。',
     finishPhotoRestorePlate: '完了写真のためにプレートを戻す',
     finishPhotoRestorePlateDescription: 'プリンターは印刷終了時にビルドプレートを約 100 mm 下降させるため、完成した造形物がカメラの画角より下に来ます。Printbuddy はプレートを最終印刷レイヤーのすぐ上まで戻して写真を撮影し、その後再び下降させます。造形高さが不明な場合や次のジョブがキューにある場合はスキップされます。',
@@ -3290,6 +3342,14 @@ export default {
         },
       },
     },
+    dispatchOrderTitle: '機種指定ジョブのプリンター順序',
+    dispatchOrderDescription: '機種内のどのプリンターでもよいジョブをキューに入れたとき、受け取れるプリンターのうちどれが取るかをこの設定で決めます。使用中、オフライン、フィラメント不足のプリンターは、順序にかかわらず飛ばされます。',
+    dispatchOrderLabel: 'プリンターの選び方',
+    dispatchOrderFewestHours: '印刷時間が最も短い（デフォルト）',
+    dispatchOrderMostHours: '印刷時間が最も長い',
+    dispatchOrderLeastRecentlyUsed: '最も長く使われていない',
+    dispatchOrderPriority: '各プリンターの優先度順',
+    dispatchOrderHelp: '「最も短い」は摩耗をプリンター全体に分散します。「最も長い」は交換が近い機械から使い切ります。「最も長く使われていない」は各プリンターの最後に完了した印刷で決め、一度も印刷していないものが先になります。「優先度順」は各プリンターの設定にある優先度の値が小さい順で、値のないプリンターは最後です。',
   },
 
   // Notifications (for push notifications)
@@ -4263,7 +4323,6 @@ export default {
       groupAction: 'バージョンとしてグループ化',
       groupTooltip: 'これらのファイルを、異なるプリンター向けにスライスした同一ジョブとして扱います',
       grouped: '{{count}}個のファイルをバージョンとしてグループ化しました',
-      printAlternatives: '印刷（{{count}}件の候補）',
     },
     title: 'ファイル管理',
     subtitle: '印刷ファイルの整理と管理',
@@ -4537,6 +4596,7 @@ export default {
       thumbnailGenerated: 'サムネイルを生成しました',
       failedToGenerateThumbnail: 'サムネイルの生成に失敗: {{error}}',
     },
+    printFiles: '印刷（{{count}}個のファイル）',
   },
 
   // Projects
@@ -5397,6 +5457,13 @@ export default {
       deleteTitle: 'プロファイルの既定値を削除',
       deleteMessage: '{{product}} のプロファイル既定値を削除しますか? 既にそのプロファイルを持つスプールはそのまま保持します。',
       deleteFailed: 'プロファイルの既定値を削除できませんでした',
+      search: '製品、色、プリセットで検索',
+      noMatch: '一致するプロファイル既定値はありません',
+      presetsCount: 'プリンタープリセット: {{count}}',
+      kProfilesCount: 'K プロファイル: {{count}}',
+      applyAll: 'すべて適用',
+      applyAllHelp: 'すべてのプロファイル既定値から、使用中のスプールに未設定の項目を入力します。既に設定済みの項目は変更しません。',
+      applyAllFailed: '{{failed}} 件のプロファイル既定値を適用できませんでした。{{updated}} 本のスプールに入力しました',
     },
     suppliers: {
       label: 'サプライヤー',
@@ -5683,6 +5750,7 @@ export default {
     noSpoolmanFilaments: 'Spoolmanカタログにフィラメントが見つかりません',
     spoolmanFilamentColorSwatch: 'フィラメントの色',
     spoolmanCatalogLoadFailed: 'Spoolmanのフィラメントカタログを読み込めませんでした',
+    clearPreset: 'プリセットを解除',
   },
 
   // Timelapse
@@ -5822,6 +5890,18 @@ export default {
     noPrintableCostCenters: '印刷に利用できる有効なコストセンターがありません。管理者に印刷アクセスの付与を依頼してください。',
     askForOutcome: '結果を確認する',
     askForOutcomeTitle: '完了後に印刷の仕上がりを尋ねます',
+    multiFile: {
+      groupLabel: '選択したファイルの扱い',
+      alternatives: '候補',
+      separate: '個別のジョブ',
+      alternativesHint: '1つのジョブです。条件に合う最初に空いたプリンターがそのファイルを印刷します。',
+      separateHint: 'ファイルごとに1件のキュー項目を、下の順序で追加します。オプションはすべての項目に適用されます。',
+      alternativesBlocked: '{{model}} 向けにスライスされたファイルが複数あります。候補には、ファイルごとに異なるプリンターモデルが必要です。',
+      orderTitle: 'キューの順序',
+      incompatible: '{{model}} プリンターには送信できません：{{files}}',
+      notSlicedFor: '{{model}} 向けにスライスされていません：{{files}}',
+      failed: 'キューに追加されませんでした：{{filename}}（{{message}}）。これより前に追加済み：{{queued}}。',
+    },
   },
 
   // Backup
@@ -6915,6 +6995,9 @@ export default {
     connectionSuccess: '接続成功',
     noSwitchesInSwitchbar: 'スイッチバーにスイッチがありません',
     enableSwitchbarHint: '設定 > スマートプラグで「スイッチバーに表示」を有効にしてください',
+    mqttEnergyTotalPathHint: "例: ENERGY.Total",
+    mqttEnergyTotalHint:
+      "同じトピックの、リセットされない累計カウンター（Tasmota: ENERGY.Total）。印刷ごとの電力量に必要です。日次カウンターは深夜0時にゼロに戻るため、0時をまたぐ印刷の電力量が失われていました。空欄の場合は、従来どおり上の電力量の値を両方に使用します。",
   },
 
   // Notifications
@@ -7028,7 +7111,7 @@ export default {
     amsTemperatureHigh: 'AMS温度高',
     amsTemperatureHighDescription: '通常AMSの温度がしきい値を超過',
     amsDryingSuspendedTitle: '自動乾燥の停止',
-    amsDryingSuspendedDescription: '湿度がしきい値を下回らなかったため、AMS ユニットの自動乾燥を中止しました',
+    amsDryingSuspendedDescription: 'AMS ユニットの自動乾燥を中止しました：湿度がしきい値を下回らなかったか、ユニットが加熱を開始しませんでした',
     amsHtHumidityHigh: 'AMS-HT湿度高',
     amsHtHumidityHighDescription: 'AMS-HTの湿度がしきい値を超過',
     amsHtTemperatureHigh: 'AMS-HT温度高',
@@ -7645,7 +7728,7 @@ export default {
         pass: 'プリンターはこのオプションが有効と報告しています — 送信されたファイルはSDカードに保存され、アーカイブにはサムネイルとスライサーメタデータが含まれます。',
         fail: 'プリンターはこのオプションが無効と報告しています。「送信ファイルを外部ストレージに保存」を有効にしてください — 新しいファームウェア (P2S 01.02 / Bambu Studio 2.6以降) ではプリンター本体の印刷設定にトグルがあります。古いバージョンでは Bambu Studio / OrcaSlicer のデバイスタブにあります。この設定がないと、アーカイブされた印刷にはサムネイルもスライサーメタデータも残りません。',
         skip: '未確認 — アクティブなMQTT接続が必要です。古いスライサーでこの設定がスライサー側のみに存在する場合、プリンターはそれを報告しないため、オプションが無効でもこのチェックは通過します — インストール手順4を手動で確認してください。',
-        skip_unsupported_model: 'このモデルにはSDスロットがありますが、オプションを有効にする方法がありません — 現在のP1シリーズのファームウェアはBambu Studioにトグルを表示せず、プリンターに画面もありません。ここで修正すべきことはありません。Bambu Labがファームウェアで対応するまで、アーカイブされた印刷にはサムネイルやスライサーのメタデータが欠ける場合があります。',
+        skip_unsupported_model: 'このモデルではこのオプションを有効にできません。現在のファームウェアでは、プリンターにも Bambu Studio にもこのオプションがありません。ここで直すことはありません。Bambu Lab が追加するまで、アーカイブされたプリントにはサムネイルとスライサーのメタデータが欠けることがあります。',
         fail_no_media: 'オプションは有効ですが、プリンターのスロットにカードもUSBメモリも検出されないため、送信ファイルの保存先がありません。挿入して再度印刷してください。それまでアーカイブされる印刷にはサムネイルとスライサーメタデータがありません。',
         warn_internal_storage: 'オプションは有効でストレージも装着されていますが、直近の印刷は Printbuddy が読み取れないプリンターの内部ストレージに保存されました。H2 シリーズ、P2S、X2D では、この設定に関係なく Bambu Studio の「印刷」ボタンは常にそちらへ送信します。印刷は名前と時間付きでアーカイブされますが、サムネイルとスライサーのメタデータはありません。完全なアーカイブを残すには、Printbuddy から印刷を開始するか、OrcaSlicer でスライスするか、Bambu Studio で「送信」から「外部ストレージ」を選んだあとに印刷を開始してください。',
         warn_internal_history: 'オプションは有効でストレージもありますが、直近の印刷はすでにプリンター内にあったファイルから実行されました — 画面からの再印刷、Handy からの開始、または以前に送信したファイルです。そのライブラリは Printbuddy が読めない内部ストレージにあり、この印刷では何も送信されていないため、どの設定を変えても解決しません。名前と時間付きでアーカイブはされますが、サムネイルとスライサーのメタデータはありません。完全なアーカイブにするには、Printbuddy から印刷を開始するか、スライサーから送信してください。',
@@ -8911,5 +8994,13 @@ export default {
     lockedHint: 'プリンター、アーカイブ、メンテナンスで固定中。他の場所のプリンターは非表示です。',
     allLocations: 'すべての場所',
     noPrintersAtLocation: '{{location}} にメンテナンス対象のプリンターはありません。',
+  },
+  // Settings page
+  wled: {
+    connectionSection: '接続', mappingSection: 'ステータスマッピング', testConnection: '接続をテスト', notTested: '未テスト', connected: 'WLED に接続済み{{name}}{{version}}', notReachable: 'WLED に接続できません。', testPreset: 'テスト', presetTested: 'プリセットを有効化しました', presetTestFailed: 'プリセットを有効化できませんでした', mappingSummary: '設定済みの状態: {{configured}}・無効な状態: {{disabled}}',
+    title: 'WLED', description: '色、エフェクト、プリセットはWLEDで直接管理します。Printbuddyはプリンターの状態を既存のプリセットに割り当てるだけです。',
+    printer: 'プリンター', enabled: 'WLED連携を有効化', baseUrl: 'WLEDのアドレス', loadPresets: 'プリセットを読み込む', online: '{{count}}件のプリセットを読み込みました', offlineHint: 'WLEDに接続できません。保存済みのプリセットIDは保持されます。', noPrinters: 'プリンターが設定されていません。', noPreset: '無効 — プリセットなし', savedUnavailable: '保存済みプリセット {{id}} — 現在利用不可', finishedTimeout: '完了タイムアウト（秒）', finishedTimeoutHint: 'この時間後に完了から待機プリセットへ切り替えます。0で無効です。', saved: 'WLED設定を保存しました', saveError: 'WLED設定を保存できませんでした',
+    presetSegmentHint: 'WLEDでプリセットを作成するときに対象セグメントを選択し、「Checked segments only」を有効にしてください。実行時、Printbuddyは設定されたプリセットのみを有効化します。',
+    status: { idle: '待機', prepare: '準備中', printing: '印刷中', paused: '一時停止', finished: '完了', error: '失敗 / エラー', queue_waiting: 'プレート取り外し待ち', filament_problem: 'フィラメント問題', hms_error: 'HMSエラー', offline: 'オフライン' },
   },
 };

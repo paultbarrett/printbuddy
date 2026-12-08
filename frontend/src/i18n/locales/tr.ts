@@ -276,8 +276,8 @@ export default {
     addPreflight: {
       checking: 'Bağlantı kontrol ediliyor...',
       warning: 'Bazı bağlantı kontrolleri başarısız oldu. Bu yazıcı çevrimdışı olarak görünebilir. Aşağıdaki kontrolleri inceleyin, düzeltebileceklerinizi düzeltin veya yine de kaydedin.',
-      back: 'Geri',
       saveAnyway: 'Yine de kaydet',
+      checkAgain: 'Tekrar kontrol et',
     },
     editPrinter: 'Yazıcıyı Düzenle',
     deletePrinter: 'Yazıcıyı Sil',
@@ -303,6 +303,8 @@ export default {
       nozzle: 'Nozul',
       bed: 'Tabla',
       chamber: 'Hazne',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Nozul {{n}}',
     },
     heaterHistory: {
       title: 'Isıtıcı Geçmişi',
@@ -376,7 +378,14 @@ export default {
         snapshotInterval: 'Foto aralığı (saniye)',
         snapshotIntervalHint: 'Canlı olmayan döşemelerin ne sıklıkla yeni bir foto aldığı.',
         statusOverlay: 'Durum kaplaması',
-        statusOverlayHint: 'Sade: yalnızca durum rozeti. Tam: + ilerleme, katman, kalan süre.',
+        statusOverlayHint: 'Sade: yalnızca durum rozeti. Tam: + ilerleme, katman, kalan süre, bitiş saati, sıcaklıklar.',
+        controls: 'Kutucuk denetimleri',
+        controlsHint: 'Her kutucukta duraklat, durdur ve hazne ışığı: üzerine gelince veya her zaman. Dokunmatik ekranlar bunları her zaman gösterir.',
+      },
+      eta: 'bitiş {{time}}',
+      controlsMode: {
+        hover: 'Üzerine gelince',
+        always: 'Her zaman',
       },
     },
     // Controls
@@ -555,6 +564,7 @@ export default {
       unloadInitiated: 'Filament çıkarılıyor…',
       failedToLoad: 'Filament yüklenemedi',
       failedToUnload: 'Filament çıkarılamadı',
+      unloadAms3h: '{{n}} numaralı yuva boşaltılıyor. Yazıcı istediğinde filamenti AMS 3H\'ten elle geri çekin.',
     },
     // Connection status
     connection: {
@@ -634,6 +644,8 @@ export default {
       powerWatts: 'Baskı sırasında ortalama güç (W, isteğe bağlı)',
       powerWattsPlaceholder: 'ör. 120',
       powerWattsHelp: 'Planlanan baskıların enerji maliyetini tahmin etmek için kullanılır. Akıllı priz geçmişini kullanmak için boş bırakın.',
+      dispatchPriorityLabel: 'Herhangi model işleri için öncelik',
+      dispatchPriorityHelp: 'Herhangi model işleri için yazıcı sırası yazıcıların önceliğine ayarlıyken kullanılır. En küçük sayı önce seçilir; boş olan en sona gider.',
     },
     // Skip objects
     skipObjects: {
@@ -797,6 +809,7 @@ export default {
       scheduleFailedUnknown: 'Bilinmeyen hata',
       scheduleFailedDidNotStart: 'Yazıcı komutu kabul etti ancak AMS kurutmaya başlamadı',
       dismissFailed: 'Kapat',
+      ams3hDryerSlots: 'AMS 3H yalnızca {{a}} ve {{b}} numaralı yuvaları kurutur',
     },
     // AMS Filament Backup status badge (printer-wide auto-switch to another spool)
     amsBackup: {
@@ -996,6 +1009,11 @@ export default {
     },
     amsOrderBySideOn: 'AMS\'ler, yazıcı ekranındaki gibi nozül tarafına göre sıralandı (varsayılan sıra için tıklayın)',
     amsOrderBySideOff: 'AMS\'leri yazıcı ekranındaki gibi nozül tarafına göre sırala',
+    showAccessCode: 'Erişim kodunu göster',
+    hideAccessCode: 'Erişim kodunu gizle',
+    externalInputsEmpty: '{{count}} harici girişin tümü boş',
+    nozzleRackMounted: 'Takım kafasında',
+    nozzlePrintTime: 'Baskı süresi',
   },
 
   // Archives page
@@ -1242,6 +1260,8 @@ export default {
       download: 'İndir',
       edit: 'Düzenle',
       delete: 'Sil',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: '{{count}} baskının toplamı',
     },
     calendar: {
       today: 'Bugün',
@@ -2072,6 +2092,37 @@ export default {
     noPermissionEditIntervals: 'Aralıkları düzenleme izniniz yok',
     // Configure link
     configureSettings: 'Bakım türlerini ve aralıklarını yapılandır',
+    // Maintenance log
+    resetDialogTitle: '“{{task}}” sıfırlansın mı?',
+    resetDialogMessage: 'Bu görevi {{printer}} üzerinde yapıldı olarak işaretler ve aralığını yeniden başlatır. Sıfırlama, yazıcının bakım günlüğüne eklenir.',
+    commentLabel: 'Yorum (isteğe bağlı)',
+    commentPlaceholder: 'Yapılanlar, kullanılan parçalar, fark edilenler…',
+    log: 'Günlük',
+    viewLog: 'Bakım günlüğünü görüntüle',
+    logTitle: 'Bakım günlüğü: {{printer}}',
+    logEmpty: 'Bu yazıcı için henüz bakım kaydedilmedi.',
+    logShowing: '{{total}} kayıttan {{shown}} tanesi gösteriliyor',
+    loadMore: 'Daha fazla yükle',
+    exportCsv: 'CSV dışa aktar',
+    exportAll: 'Günlüğü dışa aktar',
+    exportAllHint: 'Görebildiğiniz tüm yazıcıların bakım günlüğünü CSV olarak indirin; tüm yazıcıları görebiliyorsanız silinen yazıcılar da dahil',
+    performedBy: 'yapan: {{user}}',
+    atPrintHours: '{{hours}} saatte',
+    exportFailed: 'Dışa aktarma başarısız: {{error}}',
+    logLoadFailed: 'Bakım günlüğü yüklenemedi: {{error}}',
+    cleanUp: 'Temizle',
+    cleanUpLog: 'Günlüğü temizle',
+    cleanUpHint: 'Görebildiğiniz tüm yazıcıların bakım günlüğündeki eski kayıtları silin',
+    cleanUpTitle: 'Eski günlük kayıtları silinsin mi?',
+    cleanUpMessage: '{{printer}} bakım günlüğünde aşağıdaki gün sayısından eski kayıtları kalıcı olarak siler. Bir kopyasını saklamak için önce günlüğü dışa aktarın.',
+    cleanUpMessageAll: 'Görebildiğiniz tüm yazıcılar için aşağıdaki gün sayısından eski bakım günlüğü kayıtlarını kalıcı olarak siler; tüm yazıcıları görebiliyorsanız silinen yazıcılar da dahil. Bir kopyasını saklamak için önce günlüğü dışa aktarın.',
+    cleanUpOlderThan: 'Şundan eski kayıtları sil (gün)',
+    cleanUpDone: 'Silinen günlük kayıtları: {{deleted}}',
+    deleteEntry: 'Kaydı sil',
+    deleteEntryTitle: 'Bu günlük kaydı silinsin mi?',
+    deleteEntryMessage: '{{date}} tarihli “{{task}}” bakım günlüğünden kalıcı olarak kaldırılır. Görevin son sıfırlaması olduğu gibi kalır.',
+    entryDeleted: 'Günlük kaydı silindi',
+    deleteFailed: 'Silme başarısız: {{error}}',
   },
 
   // Settings page
@@ -2105,6 +2156,7 @@ export default {
       twoFa: 'İki Faktörlü Kimlik Doğrulama',
       oidc: 'SSO / OIDC',
       security: 'Güvenlik',
+      wled: 'WLED',
     },
     // LDAP settings
     ldap: {
@@ -2894,7 +2946,7 @@ export default {
     themeToggleHint: 'Kenar çubuğundaki güneş/ay simgesini kullanarak koyu ve açık mod arasında geçiş yapın.',
     // Arşiv
     autoArchivePrints: 'Baskıları otomatik arşivle',
-    autoArchiveDescription: 'Baskılar tamamlandığında 3MF dosyalarını otomatik olarak kaydet. Kapalıyken hiçbir yazıcı Printbuddy dışında başlatılan baskıları arşivlemez.',
+    autoArchiveDescription: 'Printbuddy dışında (dilimleyiciden veya yazıcıdan) başlatılan baskıları arşivle: 3MF dosyası, baskı geçmişi, istatistikler ve maliyet. Kapalıyken bu baskılar arşivde ve istatistiklerde yer almaz; makara envanteri filamentlerini yine sayar.',
     captureFinishPhotoDescription: 'Baskı tamamlandığında yazıcı kamerasından bir fotoğraf çek. Printbuddy, baskı sırasında kısa bir zaman atlamalı kayıt yapar, böylece fotoğraf tabla inmeden önceki andan alınabilir. Bu baskı için zaman atlamalı kaydı etkinleştirdiyseniz dosya saklanır, aksi takdirde fotoğraf çekildikten sonra otomatik olarak silinir.',
     finishPhotoRestorePlate: 'Bitiş fotoğrafı için tablayı yükselt',
     finishPhotoRestorePlateDescription: 'Yazıcı, baskı bittiğinde tablayı yaklaşık 100 mm aşağı indirir ve tamamlanmış baskı kameranın çerçevesinin altında kalır. Printbuddy tablayı son basılan katmanın hemen üzerine geri kaldırır, fotoğrafı çeker ve ardından tekrar indirir. Baskı yüksekliği bilinmiyorsa veya kuyrukta başka bir iş varsa atlanır.',
@@ -3305,6 +3357,14 @@ export default {
     rememberMeExtendedDescription: "Kullanıcılar girişte 'Beni hatırla' kutusunu işaretlediğinde 24 saat yerine 30 gün oturumları açık kalır",
     moonrakerArchiveGcode: 'Klipper baskılarının G-kodunu sakla',
     moonrakerArchiveGcodeDescription: 'Fluidd, Mainsail veya bir dilimleyiciden başlatılan baskılar, yeniden basabilmeniz için bu boyuta kadar arşive kopyalanır. 0 bu özelliği kapatır.',
+    dispatchOrderTitle: 'Herhangi Model İşleri için Yazıcı Sırası',
+    dispatchOrderDescription: 'Bir iş, bir modelin herhangi bir yazıcısı için kuyruğa alındığında, onu alabilecek yazıcılardan hangisinin alacağını bu ayar belirler. Meşgul, çevrimdışı veya filamenti az olan yazıcı, sıra ne olursa olsun atlanır.',
+    dispatchOrderLabel: 'Yazıcıyı seç',
+    dispatchOrderFewestHours: 'En az baskı saatine sahip (varsayılan)',
+    dispatchOrderMostHours: 'En çok baskı saatine sahip',
+    dispatchOrderLeastRecentlyUsed: 'En uzun süredir boşta olan',
+    dispatchOrderPriority: 'Her yazıcıda ayarlanan önceliğe göre',
+    dispatchOrderHelp: 'En az saat, aşınmayı tüm filoya yayar. En çok saat, değişime yakın makineleri önce kullanır. En uzun süredir boşta olan, her yazıcının son biten baskısına göre belirlenir; hiç baskı yapmamış olan önce gelir. Önceliğe göre, her yazıcının ayarlarındaki Öncelik alanını izler: en küçük sayı önce, değeri olmayanlar en sonda.',
   },
 
   // Notifications (for push notifications)
@@ -4278,7 +4338,6 @@ export default {
       groupAction: 'Sürüm olarak grupla',
       groupTooltip: 'Bu dosyaları farklı yazıcılar için dilimlenmiş aynı iş olarak işaretle',
       grouped: '{{count}} dosya sürüm olarak gruplandı',
-      printAlternatives: 'Yazdır ({{count}} alternatif)',
     },
     title: 'Dosya Yöneticisi',
     subtitle: 'Baskı dosyalarınızı organize edin ve yönetin',
@@ -4552,6 +4611,7 @@ export default {
       thumbnailGenerated: 'Küçük resim oluşturuldu',
       failedToGenerateThumbnail: 'Küçük resim oluşturulamadı: {{error}}',
     },
+    printFiles: 'Yazdır ({{count}} dosya)',
   },
 
   // Projects
@@ -5418,6 +5478,13 @@ export default {
       deleteTitle: 'Profil varsayılanını sil',
       deleteMessage: '{{product}} için profil varsayılanı silinsin mi? Profillerine zaten sahip makaralar onları korur.',
       deleteFailed: 'Profil varsayılanı silinemedi',
+      search: 'Ürün, renk veya profile göre ara',
+      noMatch: 'Eşleşen profil varsayılanı yok',
+      presetsCount: 'Yazıcı profilleri: {{count}}',
+      kProfilesCount: 'K profilleri: {{count}}',
+      applyAll: 'Tümünü uygula',
+      applyAllHelp: 'Tüm profil varsayılanlarından etkin makaralarda eksik olanları doldurur. Zaten olanlar değiştirilmez.',
+      applyAllFailed: '{{failed}} profil varsayılanı uygulanamadı; {{updated}} makarada dolduruldu',
     },
     suppliers: {
       label: 'Tedarikçiler',
@@ -5707,6 +5774,7 @@ export default {
     noSpoolmanFilaments: 'Spoolman kataloğunda filament bulunamadı',
     spoolmanFilamentColorSwatch: 'Filament rengi',
     spoolmanCatalogLoadFailed: 'Spoolman filament kataloğu yüklenemedi',
+    clearPreset: 'Ön ayarı kaldır',
   },
 
   // Timelapse
@@ -5846,6 +5914,18 @@ export default {
     noPrintableCostCenters: 'Yazdırma için kullanılabilir etkin bir masraf merkezi yok. Bir yöneticiden yazdırma erişimi vermesini isteyin.',
     askForOutcome: 'Sonucu sor',
     askForOutcomeTitle: 'Tamamlandığında baskının nasıl çıktığını sor',
+    multiFile: {
+      groupLabel: 'Seçilen dosyalar neye dönüşür',
+      alternatives: 'Alternatifler',
+      separate: 'Ayrı işler',
+      alternativesHint: 'Tek iş. Boşa çıkan ilk uygun yazıcı kendi dosyasını yazdırır.',
+      separateHint: 'Dosya başına bir kuyruk öğesi, aşağıdaki sırayla eklenir. Seçenekler her öğeye uygulanır.',
+      alternativesBlocked: '{{model}} için birden fazla dosya dilimlenmiş. Alternatifler için her dosyada farklı bir yazıcı modeli gerekir.',
+      orderTitle: 'Kuyruk sırası',
+      incompatible: '{{model}} yazıcılarına gönderilemez: {{files}}',
+      notSlicedFor: '{{model}} için dilimlenmemiş: {{files}}',
+      failed: 'Kuyruğa eklenmedi: {{filename}} ({{message}}). Önce eklenenler: {{queued}}.',
+    },
   },
 
   // Backup
@@ -6939,6 +7019,9 @@ export default {
     connectionSuccess: 'Bağlantı başarılı',
     noSwitchesInSwitchbar: 'Anahtar çubuğunda anahtar yok',
     enableSwitchbarHint: 'Ayarlar > Akıllı Prizler\'de "Anahtar Çubuğunda Göster"i etkinleştirin',
+    mqttEnergyTotalPathHint: "örn. ENERGY.Total",
+    mqttEnergyTotalHint:
+      "Aynı konudan, hiç sıfırlanmayan toplam sayaç (Tasmota: ENERGY.Total). Baskı başına enerji için gereklidir: günlük sayaç gece yarısı sıfıra döner, bu yüzden gece yarısını geçen bir baskı enerjisini kaybediyordu. Daha önce olduğu gibi yukarıdaki enerji değerini her ikisi için kullanmak için boş bırakın.",
   },
 
   // Notifications
@@ -7051,7 +7134,7 @@ export default {
     amsTemperatureHigh: 'AMS Sıcaklığı Yüksek',
     amsTemperatureHighDescription: 'Normal AMS sıcaklığı eşiği aşıyor',
     amsDryingSuspendedTitle: 'Otomatik kurutma askıya alındı',
-    amsDryingSuspendedDescription: 'Nem hiçbir zaman eşiğin altına inmediği için bir AMS ünitesinde otomatik kurutmadan vazgeçildi',
+    amsDryingSuspendedDescription: 'Bir AMS ünitesinde otomatik kurutmadan vazgeçildi: nem hiçbir zaman eşiğin altına inmedi veya ünite hiç ısıtmaya başlamadı',
     amsHtHumidityHigh: 'AMS-HT Nemi Yüksek',
     amsHtHumidityHighDescription: 'AMS-HT nemi eşiği aşıyor',
     amsHtTemperatureHigh: 'AMS-HT Sıcaklığı Yüksek',
@@ -7668,7 +7751,7 @@ export default {
         pass: 'Yazıcı bu seçeneğin açık olduğunu bildiriyor — gönderilen dosyalar SD kartta saklanacak ve arşivler küçük resim ve dilimleyici meta verileri içerecek.',
         fail: 'Yazıcı bu seçeneğin kapalı olduğunu bildiriyor. "Gönderilen dosyaları harici depolamada sakla" seçeneğini etkinleştirin — yeni donanım yazılımlarında (P2S 01.02 / Bambu Studio 2.6+) düğme yazıcının Baskı Ayarları\'nda; eski sürümlerde Bambu Studio / OrcaSlicer\'in Cihaz sekmesindedir. Bu seçenek olmadan, arşivlenen her baskıda küçük resim ve dilimleyici meta verisi olmayacak.',
         skip: 'Kontrol edilmedi — etkin bir MQTT bağlantısı gerekli. Bu ayarın yalnızca dilimleyicide bulunduğu eski dilimleyicilerde yazıcı bunu bildirmez, bu nedenle seçenek kapalı olsa bile bu kontrol geçer — kurulum adımı 4\'ü manuel olarak doğrulayın.',
-        skip_unsupported_model: 'Bu modelde SD yuvası var ancak seçeneği açmanın bir yolu yok — mevcut P1 serisi bellenim, Bambu Studio\'da bu anahtarı göstermiyor ve yazıcının ekranı yok. Burada düzeltilecek bir şey yok; Bambu Lab bellenim desteği ekleyene kadar arşivlenen baskılarda küçük resimler ve dilimleyici meta verileri eksik olabilir.',
+        skip_unsupported_model: 'Bu modelde seçenek açılamıyor: mevcut ürün yazılımında ne yazıcı ne de Bambu Studio bu seçeneği sunuyor. Burada düzeltilecek bir şey yok; Bambu Lab ekleyene kadar arşivlenen baskılarda küçük resimler ve dilimleyici meta verileri eksik olabilir.',
         fail_no_media: 'Seçenek açık, ancak yazıcı yuvasında kart veya bellek bildirmiyor, dolayısıyla gönderilen dosyaların gideceği bir yer yok. Bir tane takıp yeniden yazdırın — o zamana kadar arşivlenen her baskıda küçük resim ve dilimleyici meta verileri eksik olacak.',
         warn_internal_storage: 'Seçenek açık ve depolama takılı, ancak son baskı yine de Printbuddy\'nin okuyamadığı dahili depolamaya gitti. H2 serisi, P2S ve X2D\'de Bambu Studio\'nun «Yazdır» düğmesi bu ayardan bağımsız olarak her zaman oraya gönderir. Baskılar adları ve süreleriyle arşivlenir, ancak küçük resim ve dilimleyici meta verileri olmadan. Eksiksiz arşivler için baskıları Printbuddy üzerinden başlatın, OrcaSlicer ile dilimleyin ya da Bambu Studio\'da «Gönder» ile «Harici» seçip baskıyı sonrasında başlatın.',
         warn_internal_history: 'Seçenek açık ve depolama takılı, ancak son baskı yazıcıda zaten bulunan bir dosyadan çalıştı — ekranından yeniden baskı, Handy üzerinden başlatma ya da daha önce gönderilmiş bir dosya. Bu kitaplık, Printbuddy\'nin okuyamadığı dahili depolamada durur ve o baskı için hiçbir şey gönderilmediğinden hiçbir ayar bunu değiştirmez. Adı ve süreleriyle yine arşivlenir, ama küçük resim ve dilimleyici meta verileri olmadan. Eksiksiz arşivler için baskıları Printbuddy\'den başlatın ya da dilimleyiciden gönderin.',
@@ -8934,5 +9017,13 @@ export default {
     lockedHint: 'Yazıcılar, Arşivler ve Bakım sayfalarında kilitli. Diğer konumlardaki yazıcılar gizlenir.',
     allLocations: 'Tüm konumlar',
     noPrintersAtLocation: '{{location}} konumunda bakımı olan yazıcı yok.',
+  },
+  // Ayarlar sayfası
+  wled: {
+    connectionSection: 'Bağlantı', mappingSection: 'Durum eşleme', testConnection: 'Bağlantıyı test et', notTested: 'Test edilmedi', connected: 'WLED\'e bağlandı{{name}}{{version}}', notReachable: 'WLED\'e bağlanılamıyor.', testPreset: 'Test', presetTested: 'Ön ayar etkinleştirildi', presetTestFailed: 'Ön ayar etkinleştirilemedi', mappingSummary: 'Yapılandırılmış durumlar: {{configured}} · Devre dışı durumlar: {{disabled}}',
+    title: 'WLED', description: 'Renkler, efektler ve ön ayarlar doğrudan WLED içinde yönetilir. Printbuddy yalnızca yazıcı durumlarını mevcut ön ayarlarla eşleştirir.',
+    printer: 'Yazıcı', enabled: 'WLED entegrasyonunu etkinleştir', baseUrl: 'WLED URL’si', loadPresets: 'Ön ayarları yükle', online: '{{count}} ön ayar yüklendi', offlineHint: 'WLED kullanılamıyor. Kayıtlı ön ayar kimlikleri korunur.', noPrinters: 'Yapılandırılmış yazıcı yok.', noPreset: 'Devre dışı — ön ayar yok', savedUnavailable: 'Kayıtlı ön ayar {{id}} — kullanılamıyor', finishedTimeout: 'Bitiş zaman aşımı (saniye)', finishedTimeoutHint: 'Bu süreden sonra Bitti ön ayarından Boşta ön ayarına geçer. 0 devre dışı bırakır.', saved: 'WLED ayarları kaydedildi', saveError: 'WLED ayarları kaydedilemedi',
+    presetSegmentHint: 'Ön ayarı WLED içinde oluştururken hedef segmenti seçin ve “Checked segments only” seçeneğini etkinleştirin. Çalışma sırasında Printbuddy yalnızca yapılandırılmış ön ayarı etkinleştirir.',
+    status: { idle: 'Boşta', prepare: 'Hazırlanıyor', printing: 'Yazdırılıyor', paused: 'Duraklatıldı', finished: 'Bitti', error: 'Başarısız / Hata', queue_waiting: 'Tablanın boşaltılması bekleniyor', filament_problem: 'Filament sorunu', hms_error: 'HMS hatası', offline: 'Çevrimdışı' },
   },
 };

@@ -12,9 +12,10 @@ import {
   isAmsHtUnit,
   preferLowestSortKey,
   compareSortKeys,
+  rackExternalLabel,
 } from '../utils/amsHelpers';
+import { externalSlotIndex, externalTrayId, trayLayoutOf } from '../utils/trayIds';
 import type { PrinterStatus, SlotSpoolIdentity, SpoolAssignment } from '../api/client';
-import { RACK_EXTERNAL_MIN, externalSlotIndex, externalTrayId, isAms3hUnit, rackExternalLabel } from '../utils/trayIds';
 
 /** Global-tray-id → the identity of the spool Printbuddy has bound to that slot. */
 export type SlotSpoolIdentities = Map<number, SlotSpoolIdentity>;
@@ -63,15 +64,12 @@ export function buildLoadedFilaments(
   // dual-nozzle hardware exposes multiple external feeds) each independently
   // imply dual-nozzle — keep them as fallbacks for any firmware rev that
   // surfaces one signal but not the other. (#1257)
-  // An H3C lists one external input per hotend (247-255) on its one extruder:
-  // several vt_trays there do not mean two nozzles.
-  const isRackPrinter =
-    (printerStatus?.ams ?? []).some((unit) => isAms3hUnit(unit))
-    || (printerStatus?.vt_tray ?? []).some((vt) => (vt.id ?? 254) >= RACK_EXTERNAL_MIN && (vt.id ?? 254) < 254);
+  // A rack printer (H3C) has nine external inputs but one extruder.
+  const rackExternals = trayLayoutOf(printerStatus?.ams, printerStatus?.vt_tray).rack;
   const hasDualNozzle =
     Boolean(printerStatus?.nozzles?.[1]?.nozzle_diameter)
     || (amsExtruderMap && Object.keys(amsExtruderMap).length > 0)
-    || (!isRackPrinter && (printerStatus?.vt_tray?.length ?? 0) > 1);
+    || ((printerStatus?.vt_tray?.length ?? 0) > 1 && !rackExternals);
 
   // Add filaments from all AMS units (regular and HT)
   printerStatus?.ams?.forEach((amsUnit) => {
@@ -79,7 +77,7 @@ export function buildLoadedFilaments(
     amsUnit.tray.forEach((tray) => {
       if (tray.tray_type) {
         const color = normalizeColor(tray.tray_color);
-        const globalTrayId = getGlobalTrayId(amsUnit.id, tray.id, false);
+        const globalTrayId = getGlobalTrayId(amsUnit.id, tray.id, false, amsUnit.ams_type);
         const identity = slotSpools?.get(globalTrayId);
         filaments.push({
           type: tray.tray_type,
@@ -89,7 +87,7 @@ export function buildLoadedFilaments(
           trayId: tray.id,
           isHt,
           isExternal: false,
-          label: formatSlotLabel(amsUnit.id, tray.id, isHt, false),
+          label: formatSlotLabel(amsUnit.id, tray.id, isHt, false, amsUnit.ams_type),
           globalTrayId,
           trayInfoIdx: tray.tray_info_idx || '',
           traySubBrands: tray.tray_sub_brands || '',
@@ -109,7 +107,7 @@ export function buildLoadedFilaments(
     if (extTray.tray_type) {
       const color = normalizeColor(extTray.tray_color);
       const trayId = extTray.id ?? 254;
-      const hasDualExternal = (printerStatus?.vt_tray?.length ?? 0) > 1;
+      const hasDualExternal = (printerStatus?.vt_tray?.length ?? 0) > 1 && !rackExternals;
       // The external holder's global tray id IS the tray id (254 / 255), which
       // is how the backend keys it too — see `_ams_key_to_global`.
       const identity = slotSpools?.get(trayId);
@@ -121,9 +119,7 @@ export function buildLoadedFilaments(
         trayId: externalSlotIndex(trayId),
         isHt: false,
         isExternal: true,
-        label: isRackPrinter
-          ? rackExternalLabel(trayId)
-          : hasDualExternal ? (trayId === 254 ? 'Ext-L' : 'Ext-R') : 'External',
+        label: rackExternals ? rackExternalLabel(trayId) : hasDualExternal ? (trayId === 254 ? 'Ext-L' : 'Ext-R') : 'External',
         globalTrayId: trayId,
         trayInfoIdx: extTray.tray_info_idx || '',
         traySubBrands: extTray.tray_sub_brands || '',
@@ -160,7 +156,7 @@ export function buildLoadedFilaments(
       ? Math.max(0, Math.round(((spool.label_weight - spool.weight_used) / spool.label_weight) * 100))
       : -1;
     const trayLabel = isExternal
-      ? (assignment.tray_id >= 2 || isRackPrinter
+      ? (assignment.tray_id >= 2 || rackExternals
         ? rackExternalLabel(externalTrayId(assignment.tray_id))
         : assignment.tray_id === 1 ? 'Ext-R' : 'External')
       : formatSlotLabel(assignment.ams_id, assignment.tray_id, false, false);

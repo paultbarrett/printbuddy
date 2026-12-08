@@ -276,8 +276,8 @@ export default {
     addPreflight: {
       checking: 'Kontrollerar anslutning...',
       warning: 'Vissa anslutningskontroller misslyckades. Denna skrivare kan visas som offline. Granska kontrollerna nedan, åtgärda vad du kan, eller spara ändå.',
-      back: 'Tillbaka',
       saveAnyway: 'Spara ändå',
+      checkAgain: 'Kontrollera igen',
     },
     editPrinter: 'Redigera skrivare',
     deletePrinter: 'Ta bort skrivare',
@@ -303,6 +303,8 @@ export default {
       nozzle: 'Munstycke',
       bed: 'Byggplatta',
       chamber: 'Kammare',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Munstycke {{n}}',
     },
     heaterHistory: {
       title: 'Värmehistorik',
@@ -376,7 +378,14 @@ export default {
         snapshotInterval: 'Intervall för ögonblicksbilder (sekunder)',
         snapshotIntervalHint: 'Hur ofta icke-live-rutor hämtar en ny ögonblicksbild.',
         statusOverlay: 'Statusöverlägg',
-        statusOverlayHint: 'Kompakt: Endast statusmärke. Fullständig: + framsteg, skikt, tid kvar.',
+        statusOverlayHint: 'Kompakt: Endast statusmärke. Fullständig: + framsteg, skikt, tid kvar, sluttid, temperaturer.',
+        controls: 'Rutkontroller',
+        controlsHint: 'Paus, stopp och kammarbelysning på varje ruta: vid hovring eller alltid. Pekskärmar visar dem alltid.',
+      },
+      eta: 'klar {{time}}',
+      controlsMode: {
+        hover: 'Vid hovring',
+        always: 'Alltid',
       },
     },
     // Controls
@@ -555,6 +564,7 @@ export default {
       unloadInitiated: 'Laddar ur filament…',
       failedToLoad: 'Kunde inte ladda filament',
       failedToUnload: 'Kunde inte ladda ur filament',
+      unloadAms3h: 'Matar ut fack {{n}}. När skrivaren ber om det drar du ut filamentet ur AMS 3H för hand.',
     },
     // Connection status
     connection: {
@@ -634,6 +644,8 @@ export default {
       powerWatts: 'Genomsnittlig effekt vid utskrift (W, valfritt)',
       powerWattsPlaceholder: 't.ex. 120',
       powerWattsHelp: 'Används för att uppskatta energikostnaden för planerade utskrifter. Lämna tomt för att använda historiken från den smarta kontakten.',
+      dispatchPriorityLabel: 'Prioritet för jobb till valfri modell',
+      dispatchPriorityHelp: 'Används när skrivarordningen för jobb till valfri modell är satt till skrivarnas prioritet. Lägsta talet väljs först; tomt kommer sist.',
     },
     // Skip objects
     skipObjects: {
@@ -798,6 +810,7 @@ export default {
       scheduleFailedUnknown: 'Okänt fel',
       scheduleFailedDidNotStart: 'Skrivaren accepterade kommandot, men AMS började inte torka',
       dismissFailed: 'Avfärda',
+      ams3hDryerSlots: 'AMS 3H torkar bara fack {{a}} och {{b}}',
     },
     // AMS Filament Backup status badge (printer-wide auto-switch to another spool)
     amsBackup: {
@@ -995,6 +1008,11 @@ export default {
     },
     amsOrderBySideOn: 'AMS ordnade efter munstyckssida, som på skrivarens skärm (klicka för standardordning)',
     amsOrderBySideOff: 'Ordna AMS efter munstyckssida, som på skrivarens skärm',
+    showAccessCode: 'Visa åtkomstkod',
+    hideAccessCode: 'Dölj åtkomstkod',
+    externalInputsEmpty: 'Alla {{count}} externa ingångar är tomma',
+    nozzleRackMounted: 'På verktygshuvudet',
+    nozzlePrintTime: 'Utskriftstid',
   },
 
   // Archives page
@@ -1241,6 +1259,8 @@ export default {
       download: 'Ladda ner',
       edit: 'Redigera',
       delete: 'Ta bort',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: 'Totalt för {{count}} utskrifter',
     },
     calendar: {
       today: 'Idag',
@@ -2075,6 +2095,37 @@ export default {
     noPermissionEditIntervals: 'Du har inte behörighet att redigera intervall',
     // Configure link
     configureSettings: 'Konfigurera underhållstyper och intervall',
+    // Maintenance log
+    resetDialogTitle: 'Återställ ”{{task}}”?',
+    resetDialogMessage: 'Markerar uppgiften som utförd på {{printer}} och startar om dess intervall. Återställningen läggs till i skrivarens underhållslogg.',
+    commentLabel: 'Kommentar (valfritt)',
+    commentPlaceholder: 'Vad som gjordes, delar som användes, iakttagelser…',
+    log: 'Logg',
+    viewLog: 'Visa underhållslogg',
+    logTitle: 'Underhållslogg: {{printer}}',
+    logEmpty: 'Inget underhåll har loggats för den här skrivaren än.',
+    logShowing: 'Visar {{shown}} av {{total}}',
+    loadMore: 'Läs in fler',
+    exportCsv: 'Exportera CSV',
+    exportAll: 'Exportera logg',
+    exportAllHint: 'Ladda ner underhållsloggen för alla skrivare du kan se som CSV, inklusive borttagna skrivare om du kan se alla skrivare',
+    performedBy: 'av {{user}}',
+    atPrintHours: 'vid {{hours}} h',
+    exportFailed: 'Exporten misslyckades: {{error}}',
+    logLoadFailed: 'Underhållsloggen kunde inte läsas in: {{error}}',
+    cleanUp: 'Rensa',
+    cleanUpLog: 'Rensa logg',
+    cleanUpHint: 'Ta bort gamla poster i underhållsloggen för alla skrivare du kan se',
+    cleanUpTitle: 'Ta bort gamla loggposter?',
+    cleanUpMessage: 'Tar permanent bort posterna i underhållsloggen för {{printer}} som är äldre än antalet dagar nedan. Exportera loggen först om du vill behålla en kopia.',
+    cleanUpMessageAll: 'Tar permanent bort posterna i underhållsloggen som är äldre än antalet dagar nedan, för alla skrivare du kan se, inklusive borttagna skrivare om du kan se alla skrivare. Exportera loggen först om du vill behålla en kopia.',
+    cleanUpOlderThan: 'Ta bort poster äldre än (dagar)',
+    cleanUpDone: 'Borttagna loggposter: {{deleted}}',
+    deleteEntry: 'Ta bort post',
+    deleteEntryTitle: 'Ta bort den här loggposten?',
+    deleteEntryMessage: '”{{task}}” från {{date}} tas bort permanent ur underhållsloggen. Uppgiftens senaste återställning ändras inte.',
+    entryDeleted: 'Loggposten har tagits bort',
+    deleteFailed: 'Borttagningen misslyckades: {{error}}',
   },
 
   // Settings page
@@ -2108,6 +2159,7 @@ export default {
       twoFa: 'Tvåfaktorsautentisering',
       oidc: 'SSO / OIDC',
       security: 'Säkerhet',
+      wled: 'WLED',
     },
     // LDAP settings
     ldap: {
@@ -2897,7 +2949,7 @@ export default {
     themeToggleHint: 'Växla mellan mörkt, ljust och systemläge med ikonen i sidomenyn.',
     // Archive
     autoArchivePrints: 'Auto-arkivera utskrifter',
-    autoArchiveDescription: 'Spara automatiskt 3MF-filer när utskrifter slutförs. Av: ingen skrivare arkiverar utskrifter som startats utanför Printbuddy.',
+    autoArchiveDescription: 'Arkivera utskrifter som startats utanför Printbuddy (från slicern eller skrivaren): 3MF-fil, utskriftshistorik, statistik och kostnad. Av: de utskrifterna saknas i arkivet och statistiken; spollagret räknar ändå deras filament.',
     captureFinishPhotoDescription: 'Ta ett foto från skrivarkameran när utskriften slutförs. Printbuddy spelar in en kort timelapse under utskriften så att fotot kan hämtas från ögonblicket innan byggplattan sänks; timelapse-filen behålls om du aktiverat timelapse för denna utskrift, annars tas den automatiskt bort efter att fotot tagits.',
     finishPhotoRestorePlate: 'Återställ platta för foto',
     finishPhotoRestorePlateDescription: 'Skrivaren sänker byggplattan cirka 100 mm när en utskrift slutförs, vilket lämnar den färdiga utskriften under kamerans bildruta. Printbuddy höjer tillbaka den precis ovanför det sista utskrivna skiktet, tar fotot och sänker den igen. Hoppas över när utskriftshöjden är okänd eller om ett annat jobb är köat.',
@@ -3318,6 +3370,14 @@ export default {
     rememberMeExtendedDescription: "När användare kryssar i 'Kom ihåg mig' vid inloggning förblir de inloggade i 30 dagar i stället för 24 timmar",
     moonrakerArchiveGcode: 'Behåll G-kod för Klipper-utskrifter',
     moonrakerArchiveGcodeDescription: 'Utskrifter som startats från Fluidd, Mainsail eller en slicer kopieras till arkivet upp till denna storlek, så att du kan skriva ut dem igen. 0 stänger av det.',
+    dispatchOrderTitle: 'Skrivarordning för jobb till valfri modell',
+    dispatchOrderDescription: 'När ett jobb köas för vilken skrivare som helst av en modell avgör detta vilken av de skrivare som kan ta det som får det. En skrivare som är upptagen, offline eller har för lite filament hoppas över, oavsett ordning.',
+    dispatchOrderLabel: 'Välj skrivaren',
+    dispatchOrderFewestHours: 'Med färst utskriftstimmar (standard)',
+    dispatchOrderMostHours: 'Med flest utskriftstimmar',
+    dispatchOrderLeastRecentlyUsed: 'Som stått stilla längst',
+    dispatchOrderPriority: 'Efter prioriteten på varje skrivare',
+    dispatchOrderHelp: 'Färst timmar sprider slitaget över hela parken. Flest timmar använder först maskinerna nära utbyte. Stått stilla längst går efter varje skrivares senast avslutade utskrift, och en som aldrig skrivit ut kommer först. Efter prioritet följer fältet Prioritet i varje skrivares inställningar: lägsta talet först, skrivare utan värde sist.',
   },
 
   // Notifications (for push notifications)
@@ -4291,7 +4351,6 @@ export default {
       groupAction: 'Gruppera som versioner',
       groupTooltip: 'Markera dessa filer som samma jobb slicade för olika skrivare',
       grouped: 'Grupperade {{count}} filer som versioner',
-      printAlternatives: 'Skriv ut ({{count}} alternativ)',
     },
     title: 'Filhanterare',
     subtitle: 'Organisera och hantera dina utskriftsfiler',
@@ -4565,6 +4624,7 @@ export default {
       thumbnailGenerated: 'Minibild genererad',
       failedToGenerateThumbnail: 'Kunde inte generera minibild: {{error}}',
     },
+    printFiles: 'Skriv ut ({{count}} filer)',
   },
 
   // Projects
@@ -5434,6 +5494,13 @@ export default {
       deleteTitle: 'Ta bort profilstandard',
       deleteMessage: 'Ta bort profilstandarden för {{product}}? Spolar som redan har dess profiler behåller dem.',
       deleteFailed: 'Kunde inte ta bort profilstandarden',
+      search: 'Sök på produkt, färg eller profil',
+      noMatch: 'Ingen profilstandard matchar',
+      presetsCount: 'Skrivarprofiler: {{count}}',
+      kProfilesCount: 'K-profiler: {{count}}',
+      applyAll: 'Tillämpa alla',
+      applyAllHelp: 'Fyller i det som aktiva spolar saknar, från alla profilstandarder. Inget de redan har ändras.',
+      applyAllFailed: '{{failed}} profilstandarder kunde inte tillämpas; ifyllt på {{updated}} spolar',
     },
     suppliers: {
       label: 'Leverantörer',
@@ -5725,6 +5792,7 @@ export default {
     noSpoolmanFilaments: 'Inga filament hittade i Spoolman-katalog',
     spoolmanFilamentColorSwatch: 'Filamentfärg',
     spoolmanCatalogLoadFailed: 'Kunde inte ladda Spoolman filamentkatalog',
+    clearPreset: 'Ta bort förinställning',
   },
 
   // Timelapse
@@ -5864,6 +5932,18 @@ export default {
     noPrintableCostCenters: 'Inget aktivt kostnadsställe är tillgängligt för utskrift. Be en administratör att ge dig utskriftsåtkomst.',
     askForOutcome: 'Fråga efter resultat',
     askForOutcomeTitle: 'Fråga hur utskriften blev när den är klar',
+    multiFile: {
+      groupLabel: 'Vad de valda filerna blir',
+      alternatives: 'Alternativ',
+      separate: 'Separata jobb',
+      alternativesHint: 'Ett jobb. Den första matchande skrivaren som blir ledig skriver ut sin fil.',
+      separateHint: 'Ett köobjekt per fil, tillagda i ordningen nedan. Inställningarna gäller för varje objekt.',
+      alternativesBlocked: 'Mer än en fil är slicad för {{model}}. Alternativ kräver en annan skrivarmodell för varje fil.',
+      orderTitle: 'Köordning',
+      incompatible: 'Kan inte skickas till {{model}}-skrivare: {{files}}',
+      notSlicedFor: 'Inte slicad för {{model}}: {{files}}',
+      failed: 'Inte köad: {{filename}} ({{message}}). Köade före: {{queued}}.',
+    },
   },
 
   // Backup
@@ -6962,6 +7042,9 @@ export default {
     connectionSuccess: 'Anslutning lyckades',
     noSwitchesInSwitchbar: 'Inga växlar i kontaktpanelen',
     enableSwitchbarHint: 'Aktivera "Visa i kontaktpanel" i Inställningar > Kontakter',
+    mqttEnergyTotalPathHint: "t.ex. ENERGY.Total",
+    mqttEnergyTotalHint:
+      "En totalräknare som aldrig nollställs, från samma topic (Tasmota: ENERGY.Total). Energi per utskrift behöver den: en dagsräknare går tillbaka till noll vid midnatt, så en utskrift över midnatt förlorade sin energi. Lämna tomt för att använda energivärdet ovan för båda, som tidigare.",
   },
 
   // Notifications
@@ -7075,7 +7158,7 @@ export default {
     amsTemperatureHigh: 'Hög AMS-temperatur',
     amsTemperatureHighDescription: 'AMS-temperatur överskrider tröskelvärdet',
     amsDryingSuspendedTitle: 'Auto-torkning pausad',
-    amsDryingSuspendedDescription: 'Automatisk torkning avbröts för en AMS-enhet eftersom luftfuktigheten aldrig sjönk under tröskelvärdet',
+    amsDryingSuspendedDescription: 'Automatisk torkning avbröts för en AMS-enhet: luftfuktigheten sjönk aldrig under tröskelvärdet, eller enheten började aldrig värma',
     amsHtHumidityHigh: 'Hög AMS-HT-luftfuktighet',
     amsHtHumidityHighDescription: 'AMS-HT-luftfuktighet överskrider tröskelvärdet',
     amsHtTemperatureHigh: 'Hög AMS-HT-temperatur',
@@ -7692,7 +7775,7 @@ export default {
         pass: 'Skrivaren rapporterar att detta alternativ är på — skickade filer kommer att lagras på SD-kortet och arkiv kommer att ha minibilder och slicer-inställningar.',
         fail: 'Skrivaren rapporterar att detta alternativ är av. Aktivera "Lagra skickade filer på extern lagring" — på nyare firmware (P2S 01.02 / Bambu Studio 2.6+) finns växeln på skrivarens Utskriftsinställningar; på äldre versioner finns den i Bambu Studio / OrcaSlicers Enhetsflik. Utan det saknar varje arkiverad utskrift sin minibild och slicer-inställningar.',
         skip: 'Kontrollerades inte — kräver en aktiv MQTT-anslutning. På äldre slicers där denna inställning endast finns i slicern rapporterar skrivaren aldrig det, så denna kontroll kommer att passera även när alternativet är av — verifiera installationssteg 4 manuellt.',
-        skip_unsupported_model: 'Denna modell har ett SD-kortfack men inget sätt att slå på alternativet — aktuell P1-serie-firmware exponerar inte växeln i Bambu Studio och skrivaren har ingen skärm. Inget att åtgärda här; arkiverade utskrifter kan sakna minibilder och slicer-inställningar tills Bambu Lab lägger till firmware-stöd.',
+        skip_unsupported_model: 'På den här modellen går alternativet inte att slå på: med nuvarande firmware erbjuder varken skrivaren eller Bambu Studio det. Inget att åtgärda här; arkiverade utskrifter kan sakna miniatyrer och slicer-metadata tills Bambu Lab lägger till det.',
         fail_no_media: 'Alternativet är aktiverat, men skrivaren rapporterar att det inte finns något kort eller sticka i sin kortplats, så det finns ingenstans för skickade filer att ta vägen. Sätt i ett och skriv ut igen – fram till dess kommer alla arkiverade utskrifter att sakna sina minibilder och slicing-metadata.',
         warn_internal_storage: 'Alternativet är aktiverat och lagring finns, men den sista utskriften gick ändå till skrivarens interna lagring, som Printbuddy inte kan läsa. På H2-serien och P2S skickar Bambu Studios Skriv ut-knapp alltid dit det alternativ det är inställt på. Arkivet skrivs ut med namn och tidpunkt, men utan minibild eller metadata för slicern. För kompletta arkiv, starta utskrifter från Printbuddy eller slica i OrcaSlicer — eller i Bambu Studio, använd Skicka med Externt vald, och starta sedan utskriften.',
         warn_internal_history: 'Alternativet är aktiverat och lagring finns, men den senaste utskriften kördes från en fil som redan fanns på skrivaren – en ny utskrift från dess skärm, en start från Handy eller en fil som skickades tidigare. Det biblioteket finns på den interna lagringen som Printbuddy inte kan läsa, och ingen inställning ändrar det, eftersom ingenting skickades för den utskriften. Den arkiverar fortfarande med sitt namn och tidpunkt, men utan en minibild eller slicer-metadata. För fullständiga arkiv, starta utskrifter från Printbuddy eller skicka dem från slicern.',
@@ -8958,5 +9041,46 @@ export default {
     lockedHint: 'Låst på Skrivare, Arkiv och Underhåll. Skrivare på andra platser döljs.',
     allLocations: 'Alla platser',
     noPrintersAtLocation: 'Inga skrivare med underhåll på {{location}}.',
+  },
+  // Settings page
+  wled: {
+    connectionSection: 'Anslutning',
+    mappingSection: 'Statuskoppling',
+    testConnection: 'Testa anslutningen',
+    notTested: 'Inte testad',
+    connected: 'Ansluten till WLED{{name}}{{version}}',
+    notReachable: 'Det gick inte att ansluta till WLED.',
+    testPreset: 'Testa',
+    presetTested: 'Förinställningen har aktiverats',
+    presetTestFailed: 'Det gick inte att aktivera förinställningen',
+    mappingSummary: 'Konfigurerade tillstånd: {{configured}} · Inaktiverade tillstånd: {{disabled}}',
+    title: 'WLED',
+    description: 'Färger, effekter och förinställningar hanteras direkt i WLED. Printbuddy kopplar endast skrivarens tillstånd till befintliga förinställningar.',
+    printer: 'Skrivare',
+    enabled: 'Aktivera WLED-integrationen',
+    baseUrl: 'WLED-adress',
+    loadPresets: 'Läs in förinställningar',
+    online: '{{count}} förinställningar har lästs in',
+    offlineHint: 'WLED är inte tillgängligt. Sparade förinställnings-ID:n behålls.',
+    noPrinters: 'Inga skrivare har konfigurerats.',
+    noPreset: 'Inaktiverad — ingen förinställning',
+    savedUnavailable: 'Sparad förinställning {{id}} — inte tillgänglig just nu',
+    finishedTimeout: 'Tidsgräns efter slutförd utskrift (sekunder)',
+    finishedTimeoutHint: 'Efter denna tid växlar förinställningen från Slutförd till Viloläge. Ange 0 för att inaktivera tidsgränsen.',
+    saved: 'WLED-inställningarna har sparats',
+    saveError: 'Det gick inte att spara WLED-inställningarna',
+    presetSegmentHint: 'Välj målsegmentet när du skapar förinställningen i WLED och aktivera alternativet för att endast inkludera markerade segment. Under drift aktiverar Printbuddy endast den konfigurerade förinställningen.',
+    status: {
+      idle: 'Viloläge',
+      prepare: 'Förbereder',
+      printing: 'Skriver ut',
+      paused: 'Pausad',
+      finished: 'Slutförd',
+      error: 'Misslyckad / Fel',
+      queue_waiting: 'Väntar på att byggplattan ska tömmas',
+      filament_problem: 'Filamentproblem',
+      hms_error: 'HMS-fel',
+      offline: 'Frånkopplad',
+    },
   },
 };

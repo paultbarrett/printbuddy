@@ -278,8 +278,8 @@ export default {
     addPreflight: {
       checking: 'Sprawdzanie połączenia...',
       warning: 'Część testów połączenia nie powiodła się. Ta drukarka może być widoczna jako offline. Przejrzyj poniższe testy, popraw, co możesz, lub mimo to zapisz.',
-      back: 'Wstecz',
       saveAnyway: 'Zapisz mimo to',
+      checkAgain: 'Sprawdź ponownie',
     },
     editPrinter: 'Edytuj drukarkę',
     deletePrinter: 'Usuń drukarkę',
@@ -305,6 +305,8 @@ export default {
       nozzle: 'Dysza',
       bed: 'Stół',
       chamber: 'Komora',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Dysza {{n}}',
     },
     heaterHistory: {
       title: 'Historia grzałek',
@@ -378,7 +380,14 @@ export default {
         snapshotInterval: 'Interwał zdjęć (sekundy)',
         snapshotIntervalHint: 'Jak często kafelki bez obrazu na żywo pobierają nowe zdjęcie.',
         statusOverlay: 'Nakładka stanu',
-        statusOverlayHint: 'Kompaktowa: tylko znacznik stanu. Pełna: + postęp, warstwa, pozostały czas.',
+        statusOverlayHint: 'Kompaktowa: tylko znacznik stanu. Pełna: + postęp, warstwa, pozostały czas, godzina zakończenia, temperatury.',
+        controls: 'Sterowanie na kafelku',
+        controlsHint: 'Pauza, zatrzymanie i oświetlenie komory na każdym kafelku: po najechaniu kursorem lub zawsze. Ekrany dotykowe pokazują je zawsze.',
+      },
+      eta: 'koniec {{time}}',
+      controlsMode: {
+        hover: 'Po najechaniu',
+        always: 'Zawsze',
       },
     },
     // Controls
@@ -557,6 +566,7 @@ export default {
       unloadInitiated: 'Wyładowywanie filamentu…',
       failedToLoad: 'Nie udało się załadować filamentu',
       failedToUnload: 'Nie udało się wyładować filamentu',
+      unloadAms3h: 'Wyładowywanie gniazda {{n}}. Gdy drukarka o to poprosi, wyciągnij filament z AMS 3H ręcznie.',
     },
     // Connection status
     connection: {
@@ -636,6 +646,8 @@ export default {
       powerWatts: 'Średnia moc podczas drukowania (W, opcjonalnie)',
       powerWattsPlaceholder: 'np. 120',
       powerWattsHelp: 'Służy do szacowania kosztu energii planowanych wydruków. Pozostaw puste, aby użyć historii inteligentnego gniazdka.',
+      dispatchPriorityLabel: 'Priorytet dla zadań na dowolny model',
+      dispatchPriorityHelp: 'Używany, gdy kolejność drukarek dla zadań na dowolny model ustawiono na priorytet drukarek. Najniższy numer jest wybierany pierwszy; puste idzie na koniec.',
     },
     // Skip objects
     skipObjects: {
@@ -800,6 +812,7 @@ export default {
       scheduleFailedUnknown: 'Nieznany błąd',
       scheduleFailedDidNotStart: 'Drukarka przyjęła polecenie, ale AMS nie rozpoczął suszenia',
       dismissFailed: 'Odrzuć',
+      ams3hDryerSlots: 'AMS 3H suszy tylko gniazda {{a}} i {{b}}',
     },
     // AMS Filament Backup status badge (printer-wide auto-switch to another spool)
     amsBackup: {
@@ -997,6 +1010,11 @@ export default {
     },
     amsOrderBySideOn: 'AMS ułożone według strony dyszy, jak na wyświetlaczu drukarki (kliknij, aby przywrócić domyślną kolejność)',
     amsOrderBySideOff: 'Ułóż AMS według strony dyszy, jak na wyświetlaczu drukarki',
+    showAccessCode: 'Pokaż kod dostępu',
+    hideAccessCode: 'Ukryj kod dostępu',
+    externalInputsEmpty: 'Wszystkie {{count}} wejścia zewnętrzne są puste',
+    nozzleRackMounted: 'Na głowicy',
+    nozzlePrintTime: 'Czas druku',
   },
 
   // Archives page
@@ -1243,6 +1261,8 @@ export default {
       download: 'Pobierz',
       edit: 'Edytuj',
       delete: 'Usuń',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: 'Suma wydruków: {{count}}',
     },
     calendar: {
       today: 'Dzisiaj',
@@ -2078,6 +2098,37 @@ export default {
     noPermissionEditIntervals: 'Nie masz uprawnień do edytowania interwałów',
     // Configure link
     configureSettings: 'Skonfiguruj typy i interwały konserwacji',
+    // Maintenance log
+    resetDialogTitle: 'Zresetować „{{task}}”?',
+    resetDialogMessage: 'Oznacza to zadanie jako wykonane na {{printer}} i rozpoczyna jego interwał od nowa. Reset zostanie dodany do dziennika konserwacji drukarki.',
+    commentLabel: 'Komentarz (opcjonalnie)',
+    commentPlaceholder: 'Co zrobiono, użyte części, zauważone problemy…',
+    log: 'Dziennik',
+    viewLog: 'Pokaż dziennik konserwacji',
+    logTitle: 'Dziennik konserwacji: {{printer}}',
+    logEmpty: 'Dla tej drukarki nie zapisano jeszcze żadnej konserwacji.',
+    logShowing: 'Wyświetlono {{shown}} z {{total}}',
+    loadMore: 'Wczytaj więcej',
+    exportCsv: 'Eksportuj CSV',
+    exportAll: 'Eksportuj dziennik',
+    exportAllHint: 'Pobierz jako CSV dziennik konserwacji wszystkich widocznych drukarek, także usuniętych, jeśli widzisz wszystkie drukarki',
+    performedBy: 'wykonał(a): {{user}}',
+    atPrintHours: 'przy {{hours}} h',
+    exportFailed: 'Eksport nie powiódł się: {{error}}',
+    logLoadFailed: 'Nie udało się wczytać dziennika konserwacji: {{error}}',
+    cleanUp: 'Wyczyść',
+    cleanUpLog: 'Wyczyść dziennik',
+    cleanUpHint: 'Usuń stare wpisy dziennika konserwacji wszystkich widocznych drukarek',
+    cleanUpTitle: 'Usunąć stare wpisy dziennika?',
+    cleanUpMessage: 'Trwale usuwa wpisy dziennika konserwacji drukarki {{printer}} starsze niż podana niżej liczba dni. Aby zachować kopię, najpierw wyeksportuj dziennik.',
+    cleanUpMessageAll: 'Trwale usuwa wpisy dziennika konserwacji starsze niż podana niżej liczba dni, dla wszystkich widocznych drukarek, także usuniętych, jeśli widzisz wszystkie drukarki. Aby zachować kopię, najpierw wyeksportuj dziennik.',
+    cleanUpOlderThan: 'Usuń wpisy starsze niż (dni)',
+    cleanUpDone: 'Usunięte wpisy dziennika: {{deleted}}',
+    deleteEntry: 'Usuń wpis',
+    deleteEntryTitle: 'Usunąć ten wpis dziennika?',
+    deleteEntryMessage: '„{{task}}” z {{date}} zostanie trwale usunięty z dziennika konserwacji. Ostatni reset zadania pozostaje bez zmian.',
+    entryDeleted: 'Wpis dziennika usunięty',
+    deleteFailed: 'Usuwanie nie powiodło się: {{error}}',
   },
 
   // Settings page
@@ -2111,6 +2162,7 @@ export default {
       twoFa: 'Uwierzytelnianie dwuskładnikowe',
       oidc: 'SSO / OIDC',
       security: 'Bezpieczeństwo',
+      wled: 'WLED',
     },
     // LDAP settings
     ldap: {
@@ -2900,7 +2952,7 @@ export default {
     themeToggleHint: 'Przełączaj między trybem ciemnym, jasnym i systemowym za pomocą ikony na pasku bocznym.',
     // Archive
     autoArchivePrints: 'Automatycznie archiwizuj wydruki',
-    autoArchiveDescription: 'Automatycznie zapisuj pliki 3MF po ukończeniu wydruków. Po wyłączeniu wydruki uruchomione poza Printbuddy nie są archiwizowane na żadnej drukarce.',
+    autoArchiveDescription: 'Archiwizuj wydruki uruchomione poza Printbuddy (ze slicera lub z drukarki): plik 3MF, historia wydruków, statystyki i koszt. Po wyłączeniu takich wydruków nie ma w archiwum ani w statystykach; magazyn szpul nadal liczy ich filament.',
     captureFinishPhotoDescription: 'Zrób zdjęcie kamerą drukarki po ukończeniu wydruku. Podczas wydruku Printbuddy nagrywa krótki timelapse, aby zdjęcie mogło pochodzić z chwili przed opuszczeniem stołu; plik timelapse zostaje zachowany, jeśli włączono timelapse dla tego wydruku, w przeciwnym razie jest automatycznie usuwany po zrobieniu zdjęcia.',
     finishPhotoRestorePlate: 'Przywróć płytę do zdjęcia końcowego',
     finishPhotoRestorePlateDescription: 'Po zakończeniu wydruku drukarka opuszcza płytę roboczą o około 100 mm, przez co gotowy wydruk znajduje się poniżej kadru kamery. Printbuddy podnosi ją z powrotem tuż nad ostatnią wydrukowaną warstwę, robi zdjęcie, a potem znów ją opuszcza. Pomijane, gdy wysokość wydruku jest nieznana lub w kolejce czeka inne zadanie.',
@@ -3321,6 +3373,14 @@ export default {
     rememberMeExtendedDescription: "Gdy użytkownicy zaznaczą 'Zapamiętaj mnie' przy logowaniu, pozostają zalogowani przez 30 dni zamiast 24 godzin",
     moonrakerArchiveGcode: 'Zachowuj G-code wydruków z Klippera',
     moonrakerArchiveGcodeDescription: 'Wydruki uruchomione z Fluidd, Mainsail lub slicera są kopiowane do archiwum do tego rozmiaru, aby można je było wydrukować ponownie. 0 wyłącza tę funkcję.',
+    dispatchOrderTitle: 'Kolejność drukarek dla zadań na dowolny model',
+    dispatchOrderDescription: 'Gdy zadanie trafia do kolejki dla dowolnej drukarki danego modelu, to ustawienie decyduje, która z drukarek mogących je przyjąć je dostanie. Drukarka zajęta, offline lub z małą ilością filamentu jest pomijana, niezależnie od kolejności.',
+    dispatchOrderLabel: 'Wybierz drukarkę',
+    dispatchOrderFewestHours: 'Z najmniejszą liczbą godzin druku (domyślnie)',
+    dispatchOrderMostHours: 'Z największą liczbą godzin druku',
+    dispatchOrderLeastRecentlyUsed: 'Nieużywaną najdłużej',
+    dispatchOrderPriority: 'Według priorytetu ustawionego w każdej drukarce',
+    dispatchOrderHelp: 'Najmniej godzin rozkłada zużycie na całą flotę. Najwięcej godzin najpierw zużywa maszyny bliskie wymiany. Nieużywana najdłużej kieruje się ostatnim zakończonym wydrukiem każdej drukarki, a ta, która jeszcze nie drukowała, idzie pierwsza. Według priorytetu kieruje się polem Priorytet w ustawieniach każdej drukarki: najniższy numer pierwszy, drukarki bez wartości na końcu.',
   },
 
   // Notifications (for push notifications)
@@ -4294,7 +4354,6 @@ export default {
       groupAction: 'Grupuj jako wersje',
       groupTooltip: 'Oznacz te pliki jako to samo zadanie pocięte dla różnych drukarek',
       grouped: 'Zgrupowano pliki jako wersje: {{count}}',
-      printAlternatives: 'Drukuj (alternatywy: {{count}})',
     },
     title: 'Menedżer plików',
     subtitle: 'Organizuj pliki do druku i zarządzaj nimi',
@@ -4568,6 +4627,7 @@ export default {
       thumbnailGenerated: 'Miniatura wygenerowana',
       failedToGenerateThumbnail: 'Nie udało się wygenerować miniatury: {{error}}',
     },
+    printFiles: 'Drukuj (pliki: {{count}})',
   },
 
   // Projects
@@ -5438,6 +5498,13 @@ export default {
       deleteTitle: 'Usuń domyślne profile',
       deleteMessage: 'Usunąć domyślne profile dla {{product}}? Szpule, które już mają te profile, zachowają je.',
       deleteFailed: 'Nie udało się usunąć domyślnych profili',
+      search: 'Szukaj według produktu, koloru lub profilu',
+      noMatch: 'Brak pasujących domyślnych profili',
+      presetsCount: 'Profile drukarek: {{count}}',
+      kProfilesCount: 'Profile K: {{count}}',
+      applyAll: 'Zastosuj wszystkie',
+      applyAllHelp: 'Uzupełnia brakujące dane aktywnych szpul ze wszystkich domyślnych profili. To, co już mają, nie jest zmieniane.',
+      applyAllFailed: 'Nie udało się zastosować domyślnych profili: {{failed}}; uzupełnione szpule: {{updated}}',
     },
     suppliers: {
       label: 'Dostawcy',
@@ -5729,6 +5796,7 @@ export default {
     noSpoolmanFilaments: 'Nie znaleziono filamentów w katalogu Spoolman',
     spoolmanFilamentColorSwatch: 'Kolor filamentu',
     spoolmanCatalogLoadFailed: 'Nie udało się załadować katalogu filamentów Spoolman',
+    clearPreset: 'Usuń profil',
   },
 
   // Timelapse
@@ -5868,6 +5936,18 @@ export default {
     noPrintableCostCenters: 'Brak aktywnego centrum kosztów dostępnego do drukowania. Poproś administratora o przyznanie dostępu do drukowania.',
     askForOutcome: 'Zapytaj o wynik',
     askForOutcomeTitle: 'Zapytaj po zakończeniu, jak wyszedł wydruk',
+    multiFile: {
+      groupLabel: 'Czym stają się wybrane pliki',
+      alternatives: 'Alternatywy',
+      separate: 'Osobne zadania',
+      alternativesHint: 'Jedno zadanie. Pierwsza pasująca drukarka, która się zwolni, drukuje swój plik.',
+      separateHint: 'Jedna pozycja kolejki na plik, dodawana w kolejności poniżej. Opcje dotyczą każdej pozycji.',
+      alternativesBlocked: 'Więcej niż jeden plik jest pocięty dla {{model}}. Alternatywy wymagają innego modelu drukarki dla każdego pliku.',
+      orderTitle: 'Kolejność w kolejce',
+      incompatible: 'Nie można wysłać do drukarek {{model}}: {{files}}',
+      notSlicedFor: 'Nie pocięto dla {{model}}: {{files}}',
+      failed: 'Nie dodano do kolejki: {{filename}} ({{message}}). Dodano wcześniej: {{queued}}.',
+    },
   },
 
   // Backup
@@ -6966,6 +7046,9 @@ export default {
     connectionSuccess: 'Połączenie udane',
     noSwitchesInSwitchbar: 'Brak przełączników na pasku',
     enableSwitchbarHint: 'Włącz „Pokaż na pasku przełączników” w Ustawienia > Inteligentne gniazdka',
+    mqttEnergyTotalPathHint: "np. ENERGY.Total",
+    mqttEnergyTotalHint:
+      "Licznik całkowity, który nigdy się nie zeruje, z tego samego tematu (Tasmota: ENERGY.Total). Energia na wydruk go potrzebuje: licznik dzienny wraca do zera o północy, więc wydruk trwający po północy tracił swoją energię. Pozostaw puste, aby jak dotąd używać powyższej wartości energii dla obu.",
   },
 
   // Notifications
@@ -7079,7 +7162,7 @@ export default {
     amsTemperatureHigh: 'Wysoka temperatura AMS',
     amsTemperatureHighDescription: 'Temperatura zwykłego AMS przekracza próg',
     amsDryingSuspendedTitle: 'Automatyczne suszenie wstrzymane',
-    amsDryingSuspendedDescription: 'Automatyczne suszenie zrezygnowało z jednostki AMS, ponieważ wilgotność nigdy nie spadła poniżej progu',
+    amsDryingSuspendedDescription: 'Automatyczne suszenie zrezygnowało z jednostki AMS: wilgotność nigdy nie spadła poniżej progu albo jednostka nigdy nie zaczęła grzać',
     amsHtHumidityHigh: 'Wysoka wilgotność AMS-HT',
     amsHtHumidityHighDescription: 'Wilgotność AMS-HT przekracza próg',
     amsHtTemperatureHigh: 'Wysoka temperatura AMS-HT',
@@ -7696,7 +7779,7 @@ export default {
         pass: 'Drukarka zgłasza, że ta opcja jest włączona — wysłane pliki będą zapisywane na karcie SD, a archiwa będą miały miniatury i metadane slicera.',
         fail: 'Drukarka zgłasza, że ta opcja jest wyłączona. Włącz „Zapisuj wysłane pliki w pamięci zewnętrznej” — w nowszym firmware (P2S 01.02 / Bambu Studio 2.6+) przełącznik znajduje się w ustawieniach druku na drukarce; w starszych wersjach jest w zakładce Urządzenie w Bambu Studio / OrcaSlicer. Bez niej każdy zarchiwizowany wydruk nie ma miniatury ani metadanych slicera.',
         skip: 'Nie sprawdzono — wymaga aktywnego połączenia MQTT. W starszych slicerach, w których to ustawienie istnieje tylko w slicerze, drukarka nigdy go nie zgłasza, więc ten test przejdzie nawet przy wyłączonej opcji — sprawdź krok instalacji 4 ręcznie.',
-        skip_unsupported_model: 'Ten model ma gniazdo SD, ale nie da się włączyć tej opcji — obecne firmware serii P1 nie udostępnia przełącznika w Bambu Studio, a drukarka nie ma ekranu. Nie ma tu nic do naprawy; zarchiwizowane wydruki mogą nie mieć miniatur i metadanych slicera, dopóki Bambu Lab nie doda obsługi w firmware.',
+        skip_unsupported_model: 'W tym modelu nie da się włączyć tej opcji: przy obecnym oprogramowaniu nie oferuje jej ani drukarka, ani Bambu Studio. Nie ma tu nic do naprawienia; zarchiwizowanym wydrukom mogą brakować miniatur i metadanych slicera, dopóki Bambu Lab jej nie doda.',
         fail_no_media: 'Opcja jest włączona, ale drukarka zgłasza brak karty lub pendrive\'a w gnieździe, więc wysłane pliki nie mają gdzie trafić. Włóż nośnik i drukuj ponownie — do tego czasu każdy zarchiwizowany wydruk nie będzie miał miniatury ani metadanych slicera.',
         warn_internal_storage: 'Opcja jest włączona i nośnik jest obecny, ale ostatni wydruk i tak trafił do pamięci wewnętrznej drukarki, której Printbuddy nie może odczytać. W serii H2, P2S i X2D przycisk Drukuj w Bambu Studio zawsze wysyła tam pliki, niezależnie od tej opcji. Wydruki są archiwizowane z nazwą i czasem, ale bez miniatury i metadanych slicera. Aby mieć pełne archiwa, uruchamiaj wydruki z Printbuddy lub slicuj w OrcaSlicer — albo w Bambu Studio użyj Wyślij z wybraną opcją Zewnętrzna, a potem uruchom wydruk.',
         warn_internal_history: 'Opcja jest włączona i nośnik jest obecny, ale ostatni wydruk został uruchomiony z pliku, który już był na drukarce — ponowny wydruk z jej ekranu, start z Handy lub plik wysłany wcześniej. Ta biblioteka znajduje się w pamięci wewnętrznej, której Printbuddy nie może odczytać, i żadne ustawienie tego nie zmienia, bo dla tego wydruku nic nie zostało wysłane. Nadal jest archiwizowany z nazwą i czasem, ale bez miniatury i metadanych slicera. Aby mieć pełne archiwa, uruchamiaj wydruki z Printbuddy lub wysyłaj je ze slicera.',
@@ -8962,5 +9045,13 @@ export default {
     lockedHint: 'Zablokowana na stronach Drukarki, Archiwa i Konserwacja. Drukarki w innych lokalizacjach są ukryte.',
     allLocations: 'Wszystkie lokalizacje',
     noPrintersAtLocation: 'Brak drukarek z konserwacją w lokalizacji {{location}}.',
+  },
+  // Settings page
+  wled: {
+    connectionSection: 'Połączenie', mappingSection: 'Przypisanie stanów', testConnection: 'Testuj połączenie', notTested: 'Nie testowano', connected: 'Połączono z WLED{{name}}{{version}}', notReachable: 'Nie można połączyć się z WLED.', testPreset: 'Testuj', presetTested: 'Preset aktywowany', presetTestFailed: 'Nie udało się aktywować presetu', mappingSummary: 'Skonfigurowane stany: {{configured}} · Wyłączone stany: {{disabled}}',
+    title: 'WLED', description: 'Kolory, efekty i presety są zarządzane bezpośrednio w WLED. Printbuddy jedynie przypisuje stany drukarki do istniejących presetów.',
+    printer: 'Drukarka', enabled: 'Włącz integrację WLED', baseUrl: 'Adres URL WLED', loadPresets: 'Wczytaj presety', online: 'Wczytano presety: {{count}}', offlineHint: 'WLED jest niedostępny. Zapisane identyfikatory presetów zostają zachowane.', noPrinters: 'Brak skonfigurowanych drukarek.', noPreset: 'Wyłączone — brak presetu', savedUnavailable: 'Zapisany preset {{id}} — obecnie niedostępny', finishedTimeout: 'Czas po zakończeniu (sekundy)', finishedTimeoutHint: 'Po tym czasie przełącz z presetu Zakończono na preset Bezczynna. 0 wyłącza tę funkcję.', saved: 'Zapisano ustawienia WLED', saveError: 'Nie udało się zapisać ustawień WLED',
+    presetSegmentHint: 'Podczas tworzenia presetu w WLED wybierz docelowy segment i włącz „Checked segments only”. W trakcie działania Printbuddy aktywuje wyłącznie skonfigurowany preset.',
+    status: { idle: 'Bezczynna', prepare: 'Przygotowanie', printing: 'Drukowanie', paused: 'Wstrzymano', finished: 'Zakończono', error: 'Niepowodzenie / błąd', queue_waiting: 'Oczekiwanie na opróżnienie płyty', filament_problem: 'Problem z filamentem', hms_error: 'Błąd HMS', offline: 'Offline' },
   },
 };

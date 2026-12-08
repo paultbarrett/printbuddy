@@ -274,8 +274,8 @@ export default {
     addPreflight: {
       checking: '正在检查连接...',
       warning: '部分连接检查未通过。此打印机可能显示为离线。请查看下方的检查项，尽量修复，或仍然保存。',
-      back: '返回',
       saveAnyway: '仍然保存',
+      checkAgain: '重新检查',
     },
     title: '打印机',
     addPrinter: '添加打印机',
@@ -303,6 +303,8 @@ export default {
       nozzle: '喷嘴',
       bed: '热床',
       chamber: '腔室',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: '喷嘴 {{n}}',
     },
     heaterHistory: {
       title: '加热历史',
@@ -376,7 +378,14 @@ export default {
         snapshotInterval: '快照刷新间隔（秒）',
         snapshotIntervalHint: '非直播画面获取新快照的频率。',
         statusOverlay: '状态叠加',
-        statusOverlayHint: '简洁：仅显示状态标签。完整：加上进度、层数、剩余时间。',
+        statusOverlayHint: '简洁：仅显示状态标签。完整：加上进度、层数、剩余时间、预计完成时间、温度。',
+        controls: '磁贴控制',
+        controlsHint: '每个磁贴上的暂停、停止和腔体灯：悬停时显示或始终显示。触摸屏始终显示。',
+      },
+      eta: '预计完成 {{time}}',
+      controlsMode: {
+        hover: '悬停时',
+        always: '始终',
       },
     },
     // Controls
@@ -552,6 +561,7 @@ export default {
       unloadInitiated: '卸载耗材中…',
       failedToLoad: '加载耗材失败',
       failedToUnload: '卸载耗材失败',
+      unloadAms3h: '正在退出槽位 {{n}} 的耗材。打印机提示时，请手动将耗材从 AMS 3H 拉出。',
     },
     // Connection status
     connection: {
@@ -631,6 +641,8 @@ export default {
       fromPrinterSettings: '来自打印机设置',
       modelOptional: '型号（可选）',
       saveChanges: '保存更改',
+      dispatchPriorityLabel: '指定机型任务的优先级',
+      dispatchPriorityHelp: '当指定机型任务的打印机顺序选为按打印机优先级时使用。数字最小的先被选中，留空的排在最后。',
     },
     // Skip objects
     skipObjects: {
@@ -798,6 +810,7 @@ export default {
       scheduleFailedUnknown: '未知错误',
       scheduleFailedDidNotStart: '打印机已接受命令，但 AMS 没有开始干燥',
       dismissFailed: '忽略',
+      ams3hDryerSlots: 'AMS 3H 仅烘干槽位 {{a}} 和 {{b}}',
     },
     amsBackup: {
       titleOn: 'AMS 备用料盘已开启。点击以禁用。',
@@ -991,6 +1004,11 @@ export default {
     dropNotSliced: '此文件不含已切片的 G-code。请先切片，再打印。',
     dropToPrint: '拖放以打印',
     dropToQueue: '拖放以加入队列',
+    showAccessCode: '显示访问码',
+    hideAccessCode: '隐藏访问码',
+    externalInputsEmpty: '{{count}} 个外部输入均为空',
+    nozzleRackMounted: '在工具头上',
+    nozzlePrintTime: '打印时长',
   },
 
   // Archives page
@@ -1237,6 +1255,8 @@ export default {
       download: '下载',
       edit: '编辑',
       delete: '删除',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: '{{count}} 次打印的合计',
     },
     calendar: {
       today: '今天',
@@ -2058,6 +2078,37 @@ export default {
     noPermissionEditIntervals: '您没有编辑间隔的权限',
     // Configure link
     configureSettings: '配置维护类型和间隔',
+    // Maintenance log
+    resetDialogTitle: '重置“{{task}}”？',
+    resetDialogMessage: '将此任务在 {{printer}} 上标记为已完成，并重新开始计算间隔。此次重置会记录到打印机的维护日志中。',
+    commentLabel: '备注（可选）',
+    commentPlaceholder: '做了什么、使用的零件、发现的问题……',
+    log: '日志',
+    viewLog: '查看维护日志',
+    logTitle: '维护日志：{{printer}}',
+    logEmpty: '此打印机尚无维护记录。',
+    logShowing: '显示 {{shown}} / {{total}}',
+    loadMore: '加载更多',
+    exportCsv: '导出 CSV',
+    exportAll: '导出日志',
+    exportAllHint: '将你可见的所有打印机的维护日志下载为 CSV（若你可见全部打印机，则包括已删除的打印机）',
+    performedBy: '执行人：{{user}}',
+    atPrintHours: '打印 {{hours}} 小时时',
+    exportFailed: '导出失败：{{error}}',
+    logLoadFailed: '无法加载维护日志：{{error}}',
+    cleanUp: '清理',
+    cleanUpLog: '清理日志',
+    cleanUpHint: '删除你可见的所有打印机的旧维护日志条目',
+    cleanUpTitle: '删除旧日志条目？',
+    cleanUpMessage: '永久删除 {{printer}} 维护日志中早于下方天数的条目。如需保留副本，请先导出日志。',
+    cleanUpMessageAll: '永久删除你可见的所有打印机中早于下方天数的维护日志条目（若你可见全部打印机，则包括已删除的打印机）。如需保留副本，请先导出日志。',
+    cleanUpOlderThan: '删除早于以下天数的条目（天）',
+    cleanUpDone: '已删除的日志条目：{{deleted}}',
+    deleteEntry: '删除条目',
+    deleteEntryTitle: '删除此日志条目？',
+    deleteEntryMessage: '{{date}} 的“{{task}}”将从维护日志中永久删除。该任务的上次重置保持不变。',
+    entryDeleted: '日志条目已删除',
+    deleteFailed: '删除失败：{{error}}',
   },
 
   // Settings page
@@ -2091,6 +2142,7 @@ export default {
       twoFa: '双因素认证',
       oidc: 'SSO / OIDC',
       security: '安全',
+      wled: 'WLED',
     },
     ldap: {
       title: 'LDAP 认证',
@@ -2901,7 +2953,7 @@ export default {
     styleChristmasRealistic: '圣诞（写实）',
     themeToggleHint: '使用侧边栏中的图标在深色、浅色和系统模式之间切换。',
     autoArchivePrints: '自动归档打印',
-    autoArchiveDescription: '打印完成时自动保存3MF文件。关闭时，所有打印机都不会归档在 Printbuddy 之外启动的打印。',
+    autoArchiveDescription: '归档在 Printbuddy 之外（从切片软件或打印机）启动的打印：3MF 文件、打印历史、统计和成本。关闭时，这些打印不会出现在归档和统计中；耗材库存仍会计入其耗材用量。',
     captureFinishPhotoDescription: '打印完成时从打印机摄像头拍照。Printbuddy 会在打印期间录制一段短延时摄影，以便从热床下降前的瞬间获取照片；如果您为本次打印启用了延时摄影，文件将保留，否则会在拍照完成后自动删除。',
     finishPhotoRestorePlate: '为完成照片抬升热床',
     finishPhotoRestorePlateDescription: '打印结束时打印机会将热床下降约 100 mm，使完成的模型落在相机取景范围之下。Printbuddy 会将热床抬回到最后一层打印高度略上方，拍摄照片后再次下降。若打印高度未知或队列中还有其他任务，则跳过此步骤。',
@@ -3276,6 +3328,14 @@ export default {
         },
       },
     },
+    dispatchOrderTitle: '指定机型任务的打印机顺序',
+    dispatchOrderDescription: '当任务排队给某机型的任意打印机时，由此设置决定在能接收它的打印机中由哪一台接手。忙碌、离线或耗材不足的打印机无论顺序如何都会被跳过。',
+    dispatchOrderLabel: '选择打印机',
+    dispatchOrderFewestHours: '打印小时数最少（默认）',
+    dispatchOrderMostHours: '打印小时数最多',
+    dispatchOrderLeastRecentlyUsed: '闲置时间最长',
+    dispatchOrderPriority: '按每台打印机设置的优先级',
+    dispatchOrderHelp: '“最少”把磨损分散到整个机群。“最多”优先用掉接近更换的机器。“闲置最长”依据每台打印机最近完成的打印，从未打印过的排在最前。“按优先级”遵循每台打印机设置里的优先级字段：数字小的在前，没有数值的在最后。',
   },
 
   // Notifications (for push notifications)
@@ -4249,7 +4309,6 @@ export default {
       groupAction: '归为版本组',
       groupTooltip: '将这些文件标记为针对不同打印机切片的同一任务',
       grouped: '已将 {{count}} 个文件归为版本组',
-      printAlternatives: '打印（{{count}} 个备选）',
     },
     title: '文件管理器',
     subtitle: '组织和管理您的打印文件',
@@ -4523,6 +4582,7 @@ export default {
       thumbnailGenerated: '缩略图已生成',
       failedToGenerateThumbnail: '生成缩略图失败：{{error}}',
     },
+    printFiles: '打印（{{count}} 个文件）',
   },
 
   // Projects
@@ -5382,6 +5442,13 @@ export default {
       deleteTitle: '删除配置文件默认值',
       deleteMessage: '删除 {{product}} 的配置文件默认值?已有其配置文件的料盘会保留它们。',
       deleteFailed: '无法删除配置文件默认值',
+      search: '按产品、颜色或预设搜索',
+      noMatch: '没有匹配的配置默认值',
+      presetsCount: '打印机预设：{{count}}',
+      kProfilesCount: 'K 配置：{{count}}',
+      applyAll: '全部应用',
+      applyAllHelp: '用所有配置默认值为使用中的料盘填入尚未设置的项。已有的内容不会更改。',
+      applyAllFailed: '{{failed}} 个配置默认值无法应用；已为 {{updated}} 个料盘填入',
     },
     suppliers: {
       label: '供应商',
@@ -5668,6 +5735,7 @@ export default {
     noSpoolmanFilaments: 'Spoolman 目录中未找到耗材',
     spoolmanFilamentColorSwatch: '耗材颜色',
     spoolmanCatalogLoadFailed: '无法加载 Spoolman 耗材目录',
+    clearPreset: '移除预设',
   },
 
   // Timelapse
@@ -5807,6 +5875,18 @@ export default {
     noPrintableCostCenters: '没有可用于打印的有效成本中心。请联系管理员授予你打印权限。',
     askForOutcome: '询问打印结果',
     askForOutcomeTitle: '打印完成后询问打印效果如何',
+    multiFile: {
+      groupLabel: '所选文件的处理方式',
+      alternatives: '备选',
+      separate: '独立任务',
+      alternativesHint: '一个任务。第一台空闲且匹配的打印机会打印它对应的文件。',
+      separateHint: '每个文件一个队列项，按下方顺序添加。选项适用于每个队列项。',
+      alternativesBlocked: '有多个文件是为 {{model}} 切片的。备选要求每个文件对应不同的打印机型号。',
+      orderTitle: '队列顺序',
+      incompatible: '无法发送到 {{model}} 打印机：{{files}}',
+      notSlicedFor: '未为 {{model}} 切片：{{files}}',
+      failed: '未加入队列：{{filename}}（{{message}}）。此前已加入：{{queued}}。',
+    },
   },
 
   // Backup
@@ -6899,6 +6979,9 @@ export default {
     connectionSuccess: '连接成功',
     noSwitchesInSwitchbar: '开关栏中没有开关',
     enableSwitchbarHint: '在设置 > 智能插座中启用"在开关栏显示"',
+    mqttEnergyTotalPathHint: "例如 ENERGY.Total",
+    mqttEnergyTotalHint:
+      "来自同一主题、永不重置的累计计数器（Tasmota：ENERGY.Total）。每次打印的能耗需要它：每日计数器在午夜归零，因此跨越午夜的打印会丢失能耗。留空则像以前一样，将上方的能耗值同时用于两者。",
   },
 
   // Notifications
@@ -7012,7 +7095,7 @@ export default {
     amsTemperatureHigh: 'AMS 温度过高',
     amsTemperatureHighDescription: '普通 AMS 温度超过阈值',
     amsDryingSuspendedTitle: '自动干燥已暂停',
-    amsDryingSuspendedDescription: '湿度始终未降到阈值以下，已放弃对某个 AMS 单元的自动干燥',
+    amsDryingSuspendedDescription: '已放弃对某个 AMS 单元的自动干燥：湿度始终未降到阈值以下，或该单元从未开始加热',
     amsHtHumidityHigh: 'AMS-HT 湿度过高',
     amsHtHumidityHighDescription: 'AMS-HT 湿度超过阈值',
     amsHtTemperatureHigh: 'AMS-HT 温度过高',
@@ -7628,7 +7711,7 @@ export default {
         pass: '打印机报告此选项已开启 — 发送的文件将存储在 SD 卡上，归档将包含缩略图和切片机元数据。',
         fail: '打印机报告此选项已关闭。请启用"将发送的文件存储在外部存储中" — 在较新固件 (P2S 01.02 / Bambu Studio 2.6+) 中，开关位于打印机的打印设置中；在较旧版本中位于 Bambu Studio / OrcaSlicer 的设备选项卡中。如果不启用此选项，每次归档的打印都将没有缩略图也没有切片机元数据。',
         skip: '未检查 — 需要有效的 MQTT 连接。在该设置仅存在于切片机中的较旧切片机上，打印机不会报告此设置，因此即使选项已关闭，此检查也会通过 — 请手动验证安装步骤 4。',
-        skip_unsupported_model: '此型号有 SD 卡槽，但无法开启该选项 — 当前 P1 系列固件不会在 Bambu Studio 中显示此开关，且打印机没有屏幕。这里无需修复；在 Bambu Lab 通过固件添加支持之前，存档的打印可能缺少缩略图和切片元数据。',
+        skip_unsupported_model: '此型号无法开启该选项：在当前固件中，打印机和 Bambu Studio 都不提供此选项。这里无需修复；在 Bambu Lab 添加之前，存档的打印可能缺少缩略图和切片元数据。',
         fail_no_media: '该选项已开启，但打印机的插槽中未检测到存储卡或U盘，发送的文件无处存放。插入一个再打印一次 — 在此之前，每一次归档的打印都会缺少缩略图和切片元数据。',
         warn_internal_storage: '该选项已开启且存储介质在位，但上一次打印仍进入了 Printbuddy 无法读取的打印机内部存储。在 H2 系列、P2S 和 X2D 上，无论此选项如何设置，Bambu Studio 的「打印」按钮总是发送到那里。打印会带着名称和时间归档，但没有缩略图和切片元数据。要获得完整归档，请从 Printbuddy 启动打印、改用 OrcaSlicer 切片，或在 Bambu Studio 中用「发送」选择「外部存储」后再启动打印。',
         warn_internal_history: '该选项已开启，存储介质也在，但最近一次打印来自打印机里已有的文件 — 从它的屏幕重新打印、从 Handy 启动，或是先前发送过的文件。这个文件库位于 Printbuddy 读不到的内部存储中，而且任何设置都改变不了，因为那次打印根本没有发送过文件。它仍会带着名称和时间归档，但没有缩略图和切片元数据。要获得完整归档，请从 Printbuddy 启动打印，或从切片软件发送。',
@@ -8894,5 +8977,13 @@ export default {
     lockedHint: '已在打印机、归档和维护页面锁定。其他位置的打印机已隐藏。',
     allLocations: '所有位置',
     noPrintersAtLocation: '{{location}} 没有需要维护的打印机。',
+  },
+  // Settings page
+  wled: {
+    connectionSection: '连接', mappingSection: '状态映射', testConnection: '测试连接', notTested: '未测试', connected: '已连接到 WLED{{name}}{{version}}', notReachable: '无法连接到 WLED。', testPreset: '测试', presetTested: '预设已激活', presetTestFailed: '无法激活预设', mappingSummary: '已配置状态: {{configured}} · 已禁用状态: {{disabled}}',
+    title: 'WLED', description: '颜色、效果和预设均直接在 WLED 中管理。Printbuddy 仅将打印机状态映射到现有预设。',
+    printer: '打印机', enabled: '启用 WLED 集成', baseUrl: 'WLED 地址', loadPresets: '加载预设', online: '已加载 {{count}} 个预设', offlineHint: 'WLED 不可用。已保存的预设 ID 将保留。', noPrinters: '尚未配置打印机。', noPreset: '已禁用 — 无预设', savedUnavailable: '已保存预设 {{id}} — 当前不可用', finishedTimeout: '完成超时（秒）', finishedTimeoutHint: '到时后从完成预设切换到空闲预设。设为 0 可禁用。', saved: 'WLED 设置已保存', saveError: '无法保存 WLED 设置',
+    presetSegmentHint: '在 WLED 中创建预设时选择目标分段，并启用“Checked segments only”。运行时，Printbuddy 只会激活已配置的预设。',
+    status: { idle: '空闲', prepare: '准备中', printing: '打印中', paused: '已暂停', finished: '已完成', error: '失败 / 错误', queue_waiting: '等待清理打印板', filament_problem: '耗材问题', hms_error: 'HMS 错误', offline: '离线' },
   },
 };

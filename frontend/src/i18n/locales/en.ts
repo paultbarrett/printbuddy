@@ -278,8 +278,8 @@ export default {
     addPreflight: {
       checking: 'Checking connection...',
       warning: 'Some connection checks failed. This printer may show as offline. Review the checks below, fix what you can, or save anyway.',
-      back: 'Back',
       saveAnyway: 'Save anyway',
+      checkAgain: 'Check again',
     },
     editPrinter: 'Edit Printer',
     deletePrinter: 'Delete Printer',
@@ -305,6 +305,8 @@ export default {
       nozzle: 'Nozzle',
       bed: 'Bed',
       chamber: 'Chamber',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Nozzle {{n}}',
     },
     heaterHistory: {
       title: 'Heater History',
@@ -378,7 +380,14 @@ export default {
         snapshotInterval: 'Snapshot interval (seconds)',
         snapshotIntervalHint: 'How often non-live tiles fetch a fresh snapshot.',
         statusOverlay: 'Status overlay',
-        statusOverlayHint: 'Compact: state badge only. Full: + progress, layer, time left.',
+        statusOverlayHint: 'Compact: state badge only. Full: + progress, layer, time left, finish time, temperatures.',
+        controls: 'Tile controls',
+        controlsHint: 'Pause, stop and the chamber light on each tile: on hover, or always. Touch screens always show them.',
+      },
+      eta: 'ETA {{time}}',
+      controlsMode: {
+        hover: 'On hover',
+        always: 'Always',
       },
     },
     // Controls
@@ -557,6 +566,7 @@ export default {
       unloadInitiated: 'Unloading filament…',
       failedToLoad: 'Failed to load filament',
       failedToUnload: 'Failed to unload filament',
+      unloadAms3h: 'Unloading slot {{n}}. When the printer asks, pull the filament back out of the AMS 3H by hand.',
     },
     // Connection status
     connection: {
@@ -636,6 +646,8 @@ export default {
       fromPrinterSettings: 'From printer settings',
       modelOptional: 'Model (optional)',
       saveChanges: 'Save Changes',
+      dispatchPriorityLabel: 'Priority for any-model jobs',
+      dispatchPriorityHelp: "Used when the printer order for any-model jobs is set to the printers' priority. The lowest number is picked first; empty goes last.",
     },
     // Skip objects
     skipObjects: {
@@ -804,6 +816,7 @@ export default {
       scheduleFailedUnknown: 'Unknown error',
       scheduleFailedDidNotStart: 'The printer accepted the command, but the AMS did not start drying',
       dismissFailed: 'Dismiss',
+      ams3hDryerSlots: 'The AMS 3H dries slots {{a}} and {{b}} only',
     },
     // AMS Filament Backup status badge (printer-wide auto-switch to another spool)
     amsBackup: {
@@ -998,6 +1011,11 @@ export default {
     dropNotSliced: 'This file has no sliced G-code. Slice it first, then print it.',
     dropToPrint: 'Drop to print',
     dropToQueue: 'Drop to queue',
+    showAccessCode: 'Show access code',
+    hideAccessCode: 'Hide access code',
+    externalInputsEmpty: 'All {{count}} external inputs are empty',
+    nozzleRackMounted: 'On the toolhead',
+    nozzlePrintTime: 'Print time',
   },
 
   // Archives page
@@ -1244,6 +1262,8 @@ export default {
       download: 'Download',
       edit: 'Edit',
       delete: 'Delete',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: 'Total of {{count}} prints',
     },
     calendar: {
       today: 'Today',
@@ -2079,6 +2099,37 @@ export default {
     noPermissionEditIntervals: 'You do not have permission to edit intervals',
     // Configure link
     configureSettings: 'Configure maintenance types and intervals',
+    // Maintenance log
+    resetDialogTitle: 'Reset "{{task}}"?',
+    resetDialogMessage: 'Marks this task as done on {{printer}} and starts its interval again. The reset is added to the printer\'s maintenance log.',
+    commentLabel: 'Comment (optional)',
+    commentPlaceholder: 'What was done, parts used, anything noticed…',
+    log: 'Log',
+    viewLog: 'View maintenance log',
+    logTitle: 'Maintenance log: {{printer}}',
+    logEmpty: 'No maintenance has been logged for this printer yet.',
+    logShowing: 'Showing {{shown}} of {{total}}',
+    loadMore: 'Load more',
+    exportCsv: 'Export CSV',
+    exportAll: 'Export log',
+    exportAllHint: 'Download the maintenance log of all printers you can see as CSV, including printers that were deleted if you can see every printer',
+    performedBy: 'by {{user}}',
+    atPrintHours: 'at {{hours}} h',
+    exportFailed: 'Export failed: {{error}}',
+    logLoadFailed: 'Could not load the maintenance log: {{error}}',
+    cleanUp: 'Clean up',
+    cleanUpLog: 'Clean up log',
+    cleanUpHint: 'Delete old maintenance log entries of all printers you can see',
+    cleanUpTitle: 'Delete old log entries?',
+    cleanUpMessage: 'Permanently deletes the entries in the maintenance log of {{printer}} that are older than the number of days below. Export the log first to keep a copy.',
+    cleanUpMessageAll: 'Permanently deletes the maintenance log entries older than the number of days below, for all printers you can see, including printers that were deleted if you can see every printer. Export the log first to keep a copy.',
+    cleanUpOlderThan: 'Delete entries older than (days)',
+    cleanUpDone: 'Log entries deleted: {{deleted}}',
+    deleteEntry: 'Delete entry',
+    deleteEntryTitle: 'Delete this log entry?',
+    deleteEntryMessage: '"{{task}}" from {{date}} is permanently removed from the maintenance log. The task\'s last reset stays as it is.',
+    entryDeleted: 'Log entry deleted',
+    deleteFailed: 'Delete failed: {{error}}',
   },
 
   // Settings page
@@ -2112,6 +2163,7 @@ export default {
       twoFa: 'Two-Factor Auth',
       oidc: 'SSO / OIDC',
       security: 'Security',
+      wled: 'WLED',
     },
     // LDAP settings
     ldap: {
@@ -2926,7 +2978,7 @@ export default {
     themeToggleHint: 'Toggle between dark, light, and system mode using the icon in the sidebar.',
     // Archive
     autoArchivePrints: 'Auto-archive prints',
-    autoArchiveDescription: 'Automatically save 3MF files when prints complete. When off, no printer archives prints started outside Printbuddy.',
+    autoArchiveDescription: 'Archive prints started outside Printbuddy (from the slicer or the printer): 3MF file, print history, statistics and cost. When off, those prints are missing from the archive and the statistics; spool inventory still counts their filament.',
     captureFinishPhotoDescription: 'Take a photo from printer camera when print completes. Printbuddy records a brief timelapse during the print so the photo can be sourced from the moment before the bed drops; the timelapse file is kept if you enabled timelapse for this print, otherwise it is deleted automatically after the photo is captured.',
     finishPhotoRestorePlate: 'Restore plate for finish photo',
     finishPhotoRestorePlateDescription: 'The printer drops the build plate about 100 mm when a print ends, leaving the finished print below the camera\'s framing. Printbuddy raises it back to just above the last printed layer, takes the photo, then lowers it again. Skipped when the print height is unknown or another job is queued.',
@@ -3322,6 +3374,14 @@ export default {
         },
       },
     },
+    dispatchOrderTitle: 'Printer Order for Any-Model Jobs',
+    dispatchOrderDescription: 'When a job is queued for any printer of a model, this decides which of the printers that can take it gets it. A printer that is busy, offline or short of filament is passed over, whatever the order.',
+    dispatchOrderLabel: 'Pick the printer',
+    dispatchOrderFewestHours: 'With the fewest print hours (default)',
+    dispatchOrderMostHours: 'With the most print hours',
+    dispatchOrderLeastRecentlyUsed: 'Idle the longest',
+    dispatchOrderPriority: 'By the priority set on each printer',
+    dispatchOrderHelp: "Fewest hours spreads the wear over the farm. Most hours uses up the machines near replacement first. Idle the longest goes by each printer's last finished print, and one that never printed goes first. By priority follows the Priority field in each printer's settings: the lowest number first, printers without one last.",
   },
 
   // Notifications (for push notifications)
@@ -4295,7 +4355,6 @@ export default {
       groupAction: 'Group as versions',
       groupTooltip: 'Mark these files as the same job sliced for different printers',
       grouped: 'Grouped {{count}} files as versions',
-      printAlternatives: 'Print ({{count}} alternatives)',
     },
     title: 'File Manager',
     subtitle: 'Organize and manage your print files',
@@ -4569,6 +4628,7 @@ export default {
       thumbnailGenerated: 'Thumbnail generated',
       failedToGenerateThumbnail: 'Failed to generate thumbnail: {{error}}',
     },
+    printFiles: 'Print ({{count}} files)',
   },
 
   // Projects
@@ -5440,6 +5500,13 @@ export default {
       deleteTitle: 'Delete profile default',
       deleteMessage: 'Delete the profile default for {{product}}? Spools that already have its profiles keep them.',
       deleteFailed: 'Could not delete the profile default',
+      search: 'Search by product, colour or preset',
+      noMatch: 'No profile default matches',
+      presetsCount: 'Printer presets: {{count}}',
+      kProfilesCount: 'K profiles: {{count}}',
+      applyAll: 'Apply all',
+      applyAllHelp: 'Fill in what active spools don\'t have yet, from every profile default. Nothing they already have is changed.',
+      applyAllFailed: '{{failed}} profile defaults could not be applied; filled in on {{updated}} spools',
     },
     suppliers: {
       label: 'Suppliers',
@@ -5731,6 +5798,7 @@ export default {
     noSpoolmanFilaments: 'No filaments found in Spoolman catalog',
     spoolmanFilamentColorSwatch: 'Filament color',
     spoolmanCatalogLoadFailed: 'Failed to load Spoolman filament catalog',
+    clearPreset: 'Remove preset',
   },
 
   // Timelapse
@@ -5870,6 +5938,18 @@ export default {
     noPrintableCostCenters: 'No active cost center is available for printing. Ask an administrator to grant you print access.',
     askForOutcome: 'Ask for Outcome',
     askForOutcomeTitle: 'Ask how the print came out after it completes',
+    multiFile: {
+      groupLabel: 'What the selected files become',
+      alternatives: 'Alternatives',
+      separate: 'Separate jobs',
+      alternativesHint: 'One job. The first matching printer to free up prints its file.',
+      separateHint: 'One queue item per file, added in the order below. The options apply to every item.',
+      alternativesBlocked: 'More than one file is sliced for {{model}}. Alternatives need a different printer model for each file.',
+      orderTitle: 'Queue order',
+      incompatible: 'Cannot be dispatched to {{model}} printers: {{files}}',
+      notSlicedFor: 'Not sliced for {{model}}: {{files}}',
+      failed: 'Not queued: {{filename}} ({{message}}). Queued before it: {{queued}}.',
+    },
   },
 
   // Backup
@@ -6968,6 +7048,9 @@ export default {
     connectionSuccess: 'Connection successful',
     noSwitchesInSwitchbar: 'No switches in switchbar',
     enableSwitchbarHint: 'Enable "Show in Switchbar" in Settings > Smart Plugs',
+    mqttEnergyTotalPathHint: "e.g. ENERGY.Total",
+    mqttEnergyTotalHint:
+      "A lifetime counter that never resets, from the same topic (Tasmota: ENERGY.Total). Per-print energy needs it: a daily counter drops back to zero at midnight, so a print running past midnight lost its energy. Leave it empty to use the energy value above for both, as before.",
   },
 
   // Notifications
@@ -7081,7 +7164,7 @@ export default {
     amsTemperatureHigh: 'AMS Temperature High',
     amsTemperatureHighDescription: 'Regular AMS temperature exceeds threshold',
     amsDryingSuspendedTitle: 'Auto-Drying Suspended',
-    amsDryingSuspendedDescription: 'Automatic drying gave up on an AMS unit because humidity never fell below the threshold',
+    amsDryingSuspendedDescription: 'Automatic drying gave up on an AMS unit: humidity never fell below the threshold, or the unit never started heating',
     amsHtHumidityHigh: 'AMS-HT Humidity High',
     amsHtHumidityHighDescription: 'AMS-HT humidity exceeds threshold',
     amsHtTemperatureHigh: 'AMS-HT Temperature High',
@@ -7698,7 +7781,7 @@ export default {
         pass: 'The printer reports this option is on — sent files will be stored on the SD card and archives will have thumbnails and slicer metadata.',
         fail: 'The printer reports this option is off. Enable "Store sent files on external storage" — on newer firmware (P2S 01.02 / Bambu Studio 2.6+) the toggle lives on the printer\'s Print Settings; on older versions it\'s in Bambu Studio / OrcaSlicer\'s Device tab. Without it, every archived print is missing its thumbnail and slicer metadata.',
         skip: 'Not checked — needs a live MQTT connection. On older slicers where this setting lives only in the slicer the printer never reports it, so this check will pass even when the option is off — verify install step 4 manually.',
-        skip_unsupported_model: 'This model has an SD slot but no way to turn the option on — current P1-series firmware doesn\'t expose the toggle in Bambu Studio and the printer has no screen. Nothing to fix here; archived prints may lack thumbnails and slicer metadata until Bambu Lab adds firmware support.',
+        skip_unsupported_model: 'This model has no way to turn the option on: on current firmware neither the printer nor Bambu Studio offers it. Nothing to fix here; archived prints may lack thumbnails and slicer metadata until Bambu Lab adds it.',
         fail_no_media: 'The option is on, but the printer reports no card or stick in its slot, so there is nowhere for sent files to go. Insert one and print again — until then every archived print will be missing its thumbnail and slicer metadata.',
         warn_internal_storage: 'The option is on and storage is present, but the last print still went to the printer\'s internal storage, which Printbuddy cannot read. On H2-series, P2S and X2D, Bambu Studio\'s Print button always sends there whatever this option is set to. Prints archive with their name and timing, but without a thumbnail or slicer metadata. For complete archives, start prints from Printbuddy or slice in OrcaSlicer — or in Bambu Studio use Send with External selected, then start the print.',
         warn_internal_history: 'The option is on and storage is present, but the last print ran from a file that was already on the printer — a re-print from its screen, a start from Handy, or a file sent earlier. That library sits on internal storage Printbuddy cannot read, and no setting changes it, because nothing was sent for that print. It still archives with its name and timing, but without a thumbnail or slicer metadata. For complete archives, start prints from Printbuddy or send them from the slicer.',
@@ -8944,5 +9027,13 @@ export default {
     lockedHint: 'Locked on Printers, Archives and Maintenance. Printers at other locations are hidden.',
     allLocations: 'All Locations',
     noPrintersAtLocation: 'No printers with maintenance at {{location}}.',
+  },
+  // Settings page
+  wled: {
+    connectionSection: 'Connection', mappingSection: 'Status mapping', testConnection: 'Test connection', notTested: 'Not tested', connected: 'Connected to WLED{{name}}{{version}}', notReachable: 'Unable to connect to WLED.', testPreset: 'Test', presetTested: 'Preset activated', presetTestFailed: 'Could not activate preset', mappingSummary: 'Configured states: {{configured}} · Disabled states: {{disabled}}',
+    title: 'WLED', description: 'Colours, effects and presets are managed directly in WLED. Printbuddy only maps printer states to existing presets.',
+    printer: 'Printer', enabled: 'Enable WLED integration', baseUrl: 'WLED URL', loadPresets: 'Load presets', online: '{{count}} presets loaded', offlineHint: 'WLED is unavailable. Saved preset IDs are kept.', noPrinters: 'No printers configured.', noPreset: 'Disabled — no preset', savedUnavailable: 'Saved preset {{id}} — currently unavailable', finishedTimeout: 'Finished timeout (seconds)', finishedTimeoutHint: 'After this time, switch from Finished to the Idle preset. Set 0 to disable.', saved: 'WLED settings saved', saveError: 'Could not save WLED settings',
+    presetSegmentHint: 'Select the target segment when creating the preset in WLED and enable “Checked segments only”. During runtime, Printbuddy only activates the configured preset.',
+    status: { idle: 'Idle', prepare: 'Preparing', printing: 'Printing', paused: 'Paused', finished: 'Finished', error: 'Failed / Error', queue_waiting: 'Awaiting plate clear', filament_problem: 'Filament problem', hms_error: 'HMS error', offline: 'Offline' },
   },
 };

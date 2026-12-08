@@ -274,8 +274,8 @@ export default {
     addPreflight: {
       checking: 'Verificando a conexão...',
       warning: 'Algumas verificações de conexão falharam. Esta impressora pode aparecer como offline. Revise as verificações abaixo, corrija o que puder ou salve mesmo assim.',
-      back: 'Voltar',
       saveAnyway: 'Salvar mesmo assim',
+      checkAgain: 'Verificar novamente',
     },
     title: 'Impressoras',
     addPrinter: 'Adicionar Impressora',
@@ -303,6 +303,8 @@ export default {
       nozzle: 'Bico',
       bed: 'Cama',
       chamber: 'Câmara',
+      // The H3C's nozzle on the toolhead, by its rack position (#3442).
+      mounted: 'Bico {{n}}',
     },
     heaterHistory: {
       title: 'Histórico de aquecedores',
@@ -376,7 +378,14 @@ export default {
         snapshotInterval: 'Intervalo de foto (segundos)',
         snapshotIntervalHint: 'Com que frequência os blocos não ao vivo buscam uma nova foto.',
         statusOverlay: 'Sobreposição de status',
-        statusOverlayHint: 'Compacto: apenas o selo de status. Completo: + progresso, camada e tempo restante.',
+        statusOverlayHint: 'Compacto: apenas o selo de status. Completo: + progresso, camada, tempo restante, horário de término e temperaturas.',
+        controls: 'Controles do bloco',
+        controlsHint: 'Pausar, parar e luz da câmara em cada bloco: ao passar o mouse ou sempre. Telas sensíveis ao toque sempre os mostram.',
+      },
+      eta: 'termina {{time}}',
+      controlsMode: {
+        hover: 'Ao passar o mouse',
+        always: 'Sempre',
       },
     },
     // Controls
@@ -552,6 +561,7 @@ export default {
       unloadInitiated: 'Descarregando filamento…',
       failedToLoad: 'Falha ao carregar filamento',
       failedToUnload: 'Falha ao descarregar filamento',
+      unloadAms3h: 'Descarregando o slot {{n}}. Quando a impressora pedir, puxe o filamento de volta do AMS 3H com a mão.',
     },
     // Connection status
     connection: {
@@ -631,6 +641,8 @@ export default {
       fromPrinterSettings: 'A partir das configurações da impressora',
       modelOptional: 'Modelo (opcional)',
       saveChanges: 'Salvar alterações',
+      dispatchPriorityLabel: 'Prioridade para trabalhos de qualquer modelo',
+      dispatchPriorityHelp: 'Usada quando a ordem das impressoras para trabalhos de qualquer modelo está na prioridade das impressoras. O menor número é escolhido primeiro; vazio vai por último.',
     },
     // Skip objects
     skipObjects: {
@@ -798,6 +810,7 @@ export default {
       scheduleFailedUnknown: 'Erro desconhecido',
       scheduleFailedDidNotStart: 'A impressora aceitou o comando, mas o AMS não começou a secar',
       dismissFailed: 'Dispensar',
+      ams3hDryerSlots: 'O AMS 3H seca apenas os slots {{a}} e {{b}}',
     },
     amsBackup: {
       titleOn: 'AMS Filament Backup está LIGADO. Clique para desativar.',
@@ -991,6 +1004,11 @@ export default {
     dropNotSliced: 'Este arquivo não tem G-code fatiado. Fatie-o primeiro e depois imprima.',
     dropToPrint: 'Solte para imprimir',
     dropToQueue: 'Solte para adicionar à fila',
+    showAccessCode: 'Mostrar código de acesso',
+    hideAccessCode: 'Ocultar código de acesso',
+    externalInputsEmpty: 'As {{count}} entradas externas estão vazias',
+    nozzleRackMounted: 'Na cabeça de impressão',
+    nozzlePrintTime: 'Tempo de impressão',
   },
 
   // Archives page
@@ -1237,6 +1255,8 @@ export default {
       download: 'Baixar',
       edit: 'Editar',
       delete: 'Excluir',
+      // The card's figures for an archive printed more than once (#3609).
+      totalOfRuns: 'Total de {{count}} impressões',
     },
     calendar: {
       today: 'Hoje',
@@ -2058,6 +2078,37 @@ export default {
     noPermissionEditIntervals: 'Você não tem permissão para editar intervalos',
     // Configure link
     configureSettings: 'Configure tipos de manutenção e intervalos',
+    // Maintenance log
+    resetDialogTitle: 'Redefinir “{{task}}”?',
+    resetDialogMessage: 'Marca esta tarefa como concluída em {{printer}} e reinicia seu intervalo. A redefinição é adicionada ao registro de manutenção da impressora.',
+    commentLabel: 'Comentário (opcional)',
+    commentPlaceholder: 'O que foi feito, peças usadas, observações…',
+    log: 'Registro',
+    viewLog: 'Ver registro de manutenção',
+    logTitle: 'Registro de manutenção: {{printer}}',
+    logEmpty: 'Nenhuma manutenção foi registrada para esta impressora ainda.',
+    logShowing: 'Mostrando {{shown}} de {{total}}',
+    loadMore: 'Carregar mais',
+    exportCsv: 'Exportar CSV',
+    exportAll: 'Exportar registro',
+    exportAllHint: 'Baixar em CSV o registro de manutenção de todas as impressoras que você pode ver, incluindo as excluídas se você puder ver todas as impressoras',
+    performedBy: 'por {{user}}',
+    atPrintHours: 'com {{hours}} h de impressão',
+    exportFailed: 'Falha na exportação: {{error}}',
+    logLoadFailed: 'Não foi possível carregar o registro de manutenção: {{error}}',
+    cleanUp: 'Limpar',
+    cleanUpLog: 'Limpar registro',
+    cleanUpHint: 'Excluir entradas antigas do registro de manutenção de todas as impressoras que você pode ver',
+    cleanUpTitle: 'Excluir entradas antigas do registro?',
+    cleanUpMessage: 'Exclui permanentemente as entradas do registro de manutenção de {{printer}} mais antigas que o número de dias abaixo. Exporte o registro antes para guardar uma cópia.',
+    cleanUpMessageAll: 'Exclui permanentemente as entradas do registro de manutenção mais antigas que o número de dias abaixo, de todas as impressoras que você pode ver, incluindo as excluídas se você puder ver todas as impressoras. Exporte o registro antes para guardar uma cópia.',
+    cleanUpOlderThan: 'Excluir entradas com mais de (dias)',
+    cleanUpDone: 'Entradas do registro excluídas: {{deleted}}',
+    deleteEntry: 'Excluir entrada',
+    deleteEntryTitle: 'Excluir esta entrada do registro?',
+    deleteEntryMessage: '“{{task}}” de {{date}} será removido permanentemente do registro de manutenção. A última redefinição da tarefa permanece como está.',
+    entryDeleted: 'Entrada do registro excluída',
+    deleteFailed: 'Falha ao excluir: {{error}}',
   },
 
   // Settings page
@@ -2091,6 +2142,7 @@ export default {
       twoFa: 'Autenticação 2FA',
       oidc: 'SSO / OIDC',
       security: 'Segurança',
+      wled: 'WLED',
     },
     ldap: {
       title: 'Autenticação LDAP',
@@ -2901,7 +2953,7 @@ export default {
     styleChristmasRealistic: 'Natalino (realista)',
     themeToggleHint: 'Alternar entre modo escuro, claro e sistema usando o ícone na barra lateral.',
     autoArchivePrints: 'Arquivar impressões automaticamente',
-    autoArchiveDescription: 'Salvar automaticamente arquivos 3MF quando impressões forem concluídas. Desativado: nenhuma impressora arquiva impressões iniciadas fora do Printbuddy.',
+    autoArchiveDescription: 'Arquivar impressões iniciadas fora do Printbuddy (pelo fatiador ou pela impressora): arquivo 3MF, histórico, estatísticas e custo. Desativado: essas impressões ficam fora do arquivo e das estatísticas; o estoque de carretéis continua contando o filamento delas.',
     captureFinishPhotoDescription: 'Tirar foto da câmera da impressora quando a impressão for concluída. Printbuddy grava um timelapse curto durante a impressão para que a foto possa ser obtida do momento antes da mesa descer; o arquivo do timelapse é mantido se você habilitou o timelapse para esta impressão, caso contrário ele é excluído automaticamente após a captura da foto.',
     finishPhotoRestorePlate: 'Elevar a mesa para a foto final',
     finishPhotoRestorePlateDescription: 'A impressora baixa a mesa cerca de 100 mm ao fim de uma impressão, deixando a peça pronta abaixo do enquadramento da câmera. O Printbuddy a eleva novamente até logo acima da última camada impressa, tira a foto e depois a baixa de novo. Ignorado quando a altura da impressão é desconhecida ou há outro trabalho na fila.',
@@ -3276,6 +3328,14 @@ export default {
         },
       },
     },
+    dispatchOrderTitle: 'Ordem das impressoras para trabalhos de qualquer modelo',
+    dispatchOrderDescription: 'Quando um trabalho entra na fila para qualquer impressora de um modelo, isto decide qual das impressoras que podem recebê-lo fica com ele. Uma impressora ocupada, offline ou com pouco filamento é pulada, seja qual for a ordem.',
+    dispatchOrderLabel: 'Escolher a impressora',
+    dispatchOrderFewestHours: 'Com menos horas de impressão (padrão)',
+    dispatchOrderMostHours: 'Com mais horas de impressão',
+    dispatchOrderLeastRecentlyUsed: 'Parada há mais tempo',
+    dispatchOrderPriority: 'Pela prioridade de cada impressora',
+    dispatchOrderHelp: 'Menos horas distribui o desgaste por toda a frota. Mais horas gasta primeiro as máquinas perto da troca. Parada há mais tempo vai pela última impressão concluída de cada impressora, e a que nunca imprimiu vai primeiro. Pela prioridade segue o campo Prioridade nos ajustes de cada impressora: o menor número primeiro, as sem valor por último.',
   },
 
   // Notifications (for push notifications)
@@ -4249,7 +4309,6 @@ export default {
       groupAction: 'Agrupar como versões',
       groupTooltip: 'Marcar estes arquivos como o mesmo trabalho fatiado para impressoras diferentes',
       grouped: '{{count}} arquivos agrupados como versões',
-      printAlternatives: 'Imprimir ({{count}} alternativas)',
     },
     title: 'Gerenciador de Arquivos',
     subtitle: 'Organize e gerencie seus arquivos de impressão',
@@ -4523,6 +4582,7 @@ export default {
       thumbnailGenerated: 'Miniatura gerada',
       failedToGenerateThumbnail: 'Falha ao gerar miniatura: {{error}}',
     },
+    printFiles: 'Imprimir ({{count}} arquivos)',
   },
 
   // Projects
@@ -5382,6 +5442,13 @@ export default {
       deleteTitle: 'Excluir perfil padrão',
       deleteMessage: 'Excluir o perfil padrão de {{product}}? Carretéis que já têm os perfis os mantêm.',
       deleteFailed: 'Não foi possível excluir o perfil padrão',
+      search: 'Buscar por produto, cor ou perfil',
+      noMatch: 'Nenhum padrão de perfil corresponde',
+      presetsCount: 'Perfis de impressora: {{count}}',
+      kProfilesCount: 'Perfis K: {{count}}',
+      applyAll: 'Aplicar todos',
+      applyAllHelp: 'Preenche o que falta nos carretéis ativos com todos os padrões de perfil. Nada do que eles já têm é alterado.',
+      applyAllFailed: 'Não foi possível aplicar {{failed}} padrões de perfil; preenchido em {{updated}} carretéis',
     },
     suppliers: {
       label: 'Fornecedores',
@@ -5668,6 +5735,7 @@ export default {
     noSpoolmanFilaments: 'Nenhum filamento encontrado no catálogo Spoolman',
     spoolmanFilamentColorSwatch: 'Cor do filamento',
     spoolmanCatalogLoadFailed: 'Falha ao carregar catálogo de filamentos do Spoolman',
+    clearPreset: 'Remover predefinição',
   },
 
   // Timelapse
@@ -5807,6 +5875,18 @@ export default {
     noPrintableCostCenters: 'Não há nenhum centro de custo ativo disponível para impressão. Peça a um administrador para conceder acesso de impressão.',
     askForOutcome: 'Perguntar o resultado',
     askForOutcomeTitle: 'Perguntar como a impressão ficou depois de concluída',
+    multiFile: {
+      groupLabel: 'O que os arquivos selecionados se tornam',
+      alternatives: 'Alternativas',
+      separate: 'Trabalhos separados',
+      alternativesHint: 'Um único trabalho. A primeira impressora compatível que ficar livre imprime o seu arquivo.',
+      separateHint: 'Um item de fila por arquivo, adicionado na ordem abaixo. As opções valem para todos os itens.',
+      alternativesBlocked: 'Mais de um arquivo está fatiado para {{model}}. As alternativas exigem um modelo de impressora diferente para cada arquivo.',
+      orderTitle: 'Ordem da fila',
+      incompatible: 'Não pode ser enviado para impressoras {{model}}: {{files}}',
+      notSlicedFor: 'Não fatiado para {{model}}: {{files}}',
+      failed: 'Não adicionado à fila: {{filename}} ({{message}}). Adicionados antes: {{queued}}.',
+    },
   },
 
   // Backup
@@ -6900,6 +6980,9 @@ export default {
     connectionSuccess: 'Conexão bem-sucedida',
     noSwitchesInSwitchbar: 'Nenhum interruptor na barra',
     enableSwitchbarHint: 'Ative "Mostrar na barra de interruptores" em Configurações > Smart Plugs',
+    mqttEnergyTotalPathHint: "ex.: ENERGY.Total",
+    mqttEnergyTotalHint:
+      "Um contador total que nunca zera, do mesmo tópico (Tasmota: ENERGY.Total). A energia por impressão precisa dele: um contador diário volta a zero à meia-noite, então uma impressão que passava da meia-noite perdia sua energia. Deixe vazio para usar o valor de energia acima para ambos, como antes.",
   },
 
   // Notifications
@@ -7013,7 +7096,7 @@ export default {
     amsTemperatureHigh: 'Temperatura Alta do AMS',
     amsTemperatureHighDescription: 'Temperatura do AMS regular excede o limite',
     amsDryingSuspendedTitle: 'Secagem automática suspensa',
-    amsDryingSuspendedDescription: 'A secagem automática desistiu de uma unidade AMS porque a umidade nunca ficou abaixo do limite',
+    amsDryingSuspendedDescription: 'A secagem automática desistiu de uma unidade AMS: a umidade nunca ficou abaixo do limite ou a unidade nunca começou a aquecer',
     amsHtHumidityHigh: 'Umidade Alta do AMS-HT',
     amsHtHumidityHighDescription: 'Umidade do AMS-HT excede o limite',
     amsHtTemperatureHigh: 'Temperatura Alta do AMS-HT',
@@ -7630,7 +7713,7 @@ export default {
         pass: 'A impressora informa que esta opção está ligada — os arquivos enviados serão armazenados no cartão SD e os arquivos terão miniaturas e metadados do fatiador.',
         fail: 'A impressora informa que esta opção está desligada. Ative "Armazenar arquivos enviados no armazenamento externo" — em firmwares recentes (P2S 01.02 / Bambu Studio 2.6+) o interruptor fica nas Configurações de Impressão da impressora; em versões mais antigas, está na aba Dispositivo do Bambu Studio / OrcaSlicer. Sem essa opção, cada impressão arquivada fica sem miniatura nem metadados do fatiador.',
         skip: 'Não verificado — é necessária uma conexão MQTT ativa. Em fatiadores mais antigos onde essa configuração existe apenas no fatiador, a impressora não a reporta, então esta verificação passa mesmo com a opção desligada — verifique o passo 4 da instalação manualmente.',
-        skip_unsupported_model: 'Este modelo tem slot SD mas nenhuma forma de ativar a opção — o firmware atual da série P1 não mostra o botão no Bambu Studio e a impressora não tem tela. Não há nada a corrigir aqui; as impressões arquivadas podem ficar sem miniaturas e metadados do fatiador até que a Bambu Lab adicione suporte por firmware.',
+        skip_unsupported_model: 'Este modelo não permite ativar a opção: com o firmware atual, nem a impressora nem o Bambu Studio a oferecem. Não há nada a corrigir aqui; impressões arquivadas podem ficar sem miniaturas e metadados do fatiador até que a Bambu Lab a adicione.',
         fail_no_media: 'A opção está ligada, mas a impressora não detecta cartão nem pendrive no slot, então os arquivos enviados não têm para onde ir. Insira um e imprima novamente — até lá, toda impressão arquivada ficará sem miniatura e sem metadados do fatiador.',
         warn_internal_storage: 'A opção está ligada e há armazenamento presente, mas a última impressão ainda assim foi para o armazenamento interno da impressora, que o Printbuddy não consegue ler. Na série H2, na P2S e na X2D o botão «Imprimir» do Bambu Studio sempre envia para lá, independentemente desta opção. As impressões são arquivadas com nome e tempos, mas sem miniatura nem metadados do fatiador. Para arquivos completos, inicie as impressões pelo Printbuddy ou fatie no OrcaSlicer, ou então no Bambu Studio use «Enviar» com «Externo» e inicie a impressão depois.',
         warn_internal_history: 'A opção está ligada e há armazenamento, mas a última impressão saiu de um arquivo que já estava na impressora: uma reimpressão pela tela dela, um início pelo Handy ou um arquivo enviado antes. Essa biblioteca fica no armazenamento interno, que o Printbuddy não consegue ler, e nenhuma opção muda isso, porque nada foi enviado para essa impressão. Ela continua arquivada com nome e tempos, mas sem miniatura nem metadados do fatiador. Para arquivos completos, inicie as impressões pelo Printbuddy ou envie-as pelo fatiador.',
@@ -8896,5 +8979,13 @@ export default {
     lockedHint: 'Fixado em Impressoras, Arquivos e Manutenção. Impressoras de outros locais estão ocultas.',
     allLocations: 'Todos os locais',
     noPrintersAtLocation: 'Nenhuma impressora com manutenção em {{location}}.',
+  },
+  // Settings page
+  wled: {
+    connectionSection: 'Conexão', mappingSection: 'Mapeamento de status', testConnection: 'Testar conexão', notTested: 'Não testado', connected: 'Conectado ao WLED{{name}}{{version}}', notReachable: 'Não foi possível conectar ao WLED.', testPreset: 'Testar', presetTested: 'Predefinição ativada', presetTestFailed: 'Não foi possível ativar a predefinição', mappingSummary: 'Estados configurados: {{configured}} · Estados desativados: {{disabled}}',
+    title: 'WLED', description: 'Cores, efeitos e predefinições são gerenciados diretamente no WLED. O Printbuddy apenas associa estados da impressora a predefinições existentes.',
+    printer: 'Impressora', enabled: 'Ativar integração WLED', baseUrl: 'URL do WLED', loadPresets: 'Carregar predefinições', online: '{{count}} predefinições carregadas', offlineHint: 'WLED indisponível. Os IDs salvos serão mantidos.', noPrinters: 'Nenhuma impressora configurada.', noPreset: 'Desativado — sem predefinição', savedUnavailable: 'Predefinição {{id}} salva — indisponível', finishedTimeout: 'Tempo após conclusão (segundos)', finishedTimeoutHint: 'Depois muda da predefinição Concluída para Ociosa. 0 desativa.', saved: 'Configurações WLED salvas', saveError: 'Não foi possível salvar as configurações WLED',
+    presetSegmentHint: 'Selecione o segmento de destino ao criar a predefinição no WLED e ative “Checked segments only”. Durante a execução, o Printbuddy ativa apenas a predefinição configurada.',
+    status: { idle: 'Ociosa', prepare: 'Preparando', printing: 'Imprimindo', paused: 'Pausada', finished: 'Concluída', error: 'Falha / Erro', queue_waiting: 'Aguardando liberar a mesa', filament_problem: 'Problema de filamento', hms_error: 'Erro HMS', offline: 'Offline' },
   },
 };
