@@ -96,8 +96,15 @@ from backend.app.utils.filament_ids import (
     normalize_slicer_filament,
 )
 from backend.app.utils.filament_types import nozzle_temp_range, printer_filament_type, support_filament_type
-from backend.app.utils.printer_models import has_ams3h
-from backend.app.utils.tray_ids import AMS3H_UNIT_ID, external_tray_id
+from backend.app.utils.printer_models import model_rack_ams
+from backend.app.utils.tray_ids import (
+    AMS3H_UNIT_ID,
+    AMS3P_UNIT_ID,
+    RACK_SLOT_COUNTS,
+    RACK_UNIT_IDS,
+    AmsType,
+    external_tray_id,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -539,14 +546,19 @@ def _validate_spoolman_slot_shape(ams_id: int, tray_id: int) -> None:
         if 0 <= tray_id <= 3:
             return
         raise HTTPException(status_code=422, detail="Invalid tray ID")
-    # The H3C's AMS 3H: one unit (32) with nine slots.
+    # A rack AMS: the H3C's AMS 3H (unit 32, nine slots), the P3C's AMS 3P
+    # (unit 33, seven slots).
     if ams_id == AMS3H_UNIT_ID:
         if 0 <= tray_id <= 8:
             return
         raise HTTPException(status_code=422, detail="AMS 3H assignments support tray_id 0-8")
+    if ams_id == AMS3P_UNIT_ID:
+        if 0 <= tray_id <= 6:
+            return
+        raise HTTPException(status_code=422, detail="AMS 3P assignments support tray_id 0-6")
     if ams_id == SPOOLMAN_EXTERNAL_AMS_ID:
-        # 2-8: an H3C's per-hotend external inputs (247-253); checked against
-        # the printer by _validate_spoolman_slot_for_printer.
+        # 2-8: a rack printer's per-hotend external inputs (247-253); checked
+        # against the printer by _validate_spoolman_slot_for_printer.
         if tray_id in SPOOLMAN_DUAL_EXTERNAL_TRAY_IDS or 2 <= tray_id <= 8:
             return
         raise HTTPException(status_code=422, detail="External/loaded Spoolman assignments support tray_id 0 or 1")
@@ -554,12 +566,23 @@ def _validate_spoolman_slot_shape(ams_id: int, tray_id: int) -> None:
 
 
 def _validate_spoolman_slot_for_printer(printer: Printer, ams_id: int, tray_id: int) -> None:
-    """Refuse the H3C-only slots (AMS 3H 32, external inputs 2-8) on any other printer."""
-    h3c_only = ams_id == AMS3H_UNIT_ID or (ams_id == SPOOLMAN_EXTERNAL_AMS_ID and tray_id >= 2)
-    if h3c_only and not has_ams3h(printer.model):
-        if ams_id == SPOOLMAN_EXTERNAL_AMS_ID:
+    """Refuse the rack-printer slots on a printer without that rack.
+
+    A rack AMS unit (32 AMS 3H, 33 AMS 3P) only on the model that has it, and
+    the per-hotend external inputs (255, tray 2-8 = 247-253) only on a rack
+    printer: all seven on the H3C, the P3C's 249-253 (tray 4-8) only.
+    """
+    rack = model_rack_ams(printer.model)
+    if ams_id in RACK_UNIT_IDS.values():
+        if rack is None or RACK_UNIT_IDS[rack] != ams_id:
+            raise HTTPException(status_code=422, detail="Invalid AMS ID")
+        if tray_id >= RACK_SLOT_COUNTS[rack]:
+            raise HTTPException(status_code=422, detail="Invalid tray ID")
+    if ams_id == SPOOLMAN_EXTERNAL_AMS_ID and tray_id >= 2:
+        # The P3C's seven inputs are 249-255; 247 and 248 (tray 2, 3) are the H3C's alone.
+        first_rack_input = 2 if rack == AmsType.ZMULTI_A else 4
+        if rack is None or tray_id < first_rack_input:
             raise HTTPException(status_code=422, detail="External/loaded Spoolman assignments support tray_id 0 or 1")
-        raise HTTPException(status_code=422, detail="Invalid AMS ID")
 
 
 def _is_bambu_slot_configuration_provider(printer: Printer) -> bool:
