@@ -83,6 +83,7 @@ def _entries(printer_id: int) -> dict[str, tuple]:
         "_hms_forget_when_gone": (printer_id, {"0300_0001"}),
         "_timelapse_baselines": (printer_id, {"video.mp4"}),
         "_timelapse_baselines_unread": (printer_id, None),
+        "_timelapse_baseline_sizes": (printer_id, {"video.avi": 1024}),
         "_bed_cool_waiters": (printer_id, {"threshold": 35.0, "filename": "cube", "registered_at": 1.0}),
         "_user_stopped_printers": (printer_id, None),
         "_kill_switch_stopped": (printer_id, None),
@@ -95,6 +96,7 @@ def _entries(printer_id: int) -> dict[str, tuple]:
         "_runtime_seen_connected": (printer_id, None),
         "_fallback_3mf_retry_tasks": (printer_id, _sleeper()),
         "_connection_watchdog_last_attempt": (printer_id, 1.0),
+        "_connection_watchdog_port_closed_noted": (printer_id, None),
         "_ams_index_only_logged": ((printer_id, 0), None),
         "_ams_alarm_cooldown": (f"{printer_id}:0:humidity", None),
     }
@@ -281,6 +283,22 @@ async def test_the_scheduler_forgets_it():
     assert GONE not in scheduler._wake_failures
     assert GONE not in scheduler._dispatch_holds
     assert (GONE, 0) not in scheduler._auto_dry_units
+
+
+async def test_its_own_plate_clear_setting_goes():
+    """The printer's override of "Require plate-clear confirmation" (#2860)
+    is cached by id; the printer's neighbour keeps its own."""
+    from backend.app.services import plate_clear
+
+    plate_clear.set_override(GONE, False)
+    plate_clear.set_override(KEPT, False)
+    try:
+        await main.forget_printer(GONE)
+
+        assert plate_clear.applies(GONE, True) is True
+        assert plate_clear.applies(KEPT, True) is False
+    finally:
+        plate_clear.load_overrides({})
 
 
 @pytest.mark.parametrize("ml_fails", [False, True])

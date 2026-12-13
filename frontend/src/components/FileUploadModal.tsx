@@ -17,6 +17,7 @@ import type { LibraryFileUploadResponse, PrinterProvider } from '../api/client';
 import { Button } from './Button';
 import { ElegooCc1StartOptions } from './ElegooCc1StartOptions';
 import { isElegooCc1Printer, type ElegooCc1StartOptionsValue } from '../utils/elegooCc1';
+import { useAuth } from '../contexts/AuthContext';
 
 interface UploadFile {
   file: File;
@@ -69,6 +70,9 @@ interface FileUploadModalProps {
 
 export function FileUploadModal({ folderId, onClose, onUploadComplete, onFileUploaded, autoUpload, validateFile, accept, acceptedFileDescription, uploadTargetPrinterId, directPrinterUploadId, directPrinterProvider, directPrinterModel, directPrinterUploadPath = '/', directPrinterUploadOverwrite = false, uploadNotice, allowStartPrintAfterUpload = false, initialFiles }: FileUploadModalProps) {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  // Marking files as clearing their plate needs the permission that confirms a cleared plate (#3576).
+  const canSetClearsPlate = hasPermission('printers:clear_plate');
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -77,6 +81,7 @@ export function FileUploadModal({ folderId, onClose, onUploadComplete, onFileUpl
   const [generateStlThumbnails, setGenerateStlThumbnails] = useState(true);
   const [startPrintAfterUpload, setStartPrintAfterUpload] = useState(false);
   const [elegooCc1StartOptions, setElegooCc1StartOptions] = useState<ElegooCc1StartOptionsValue>({ bed_levelling: true, print_platform_type: 0 });
+  const [clearsPlate, setClearsPlate] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [directUploadConflict, setDirectUploadConflict] = useState<DirectUploadConflict | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -131,7 +136,7 @@ export function FileUploadModal({ folderId, onClose, onUploadComplete, onFileUpl
 
       try {
         if (uf.isZip) {
-          const result = await api.extractZipFile(uf.file, folderId, preserveZipStructure, createFolderFromZip, generateStlThumbnails);
+          const result = await api.extractZipFile(uf.file, folderId, preserveZipStructure, createFolderFromZip, generateStlThumbnails, clearsPlate);
           updateFileStatus(uf.file, {
             status: result.errors.length > 0 && result.extracted === 0 ? 'error' : 'success',
             extractedCount: result.extracted,
@@ -167,7 +172,7 @@ export function FileUploadModal({ folderId, onClose, onUploadComplete, onFileUpl
           updateFileStatus(uf.file, { status: 'success' });
           succeededCount += 1;
         } else {
-          const result = await api.uploadLibraryFile(uf.file, folderId, generateStlThumbnails, uploadTargetPrinterId);
+          const result = await api.uploadLibraryFile(uf.file, folderId, generateStlThumbnails, uploadTargetPrinterId, clearsPlate);
           updateFileStatus(uf.file, { status: 'success' });
           succeededCount += 1;
           const error = onFileUploaded?.(result);
@@ -444,6 +449,25 @@ export function FileUploadModal({ folderId, onClose, onUploadComplete, onFileUpl
               </div>
             </div>
           )}
+
+          {/* Files that clear their own plate (#3576). Not for an upload straight to a
+              printer: nothing is stored in the File Manager to carry it. */}
+          {directPrinterUploadId == null && <label
+            className={`flex items-start gap-2 ${canSetClearsPlate ? 'cursor-pointer' : ''}`}
+            title={!canSetClearsPlate ? t('printers.permission.noControl') : undefined}
+          >
+            <input
+              type="checkbox"
+              checked={clearsPlate}
+              onChange={(e) => setClearsPlate(e.target.checked)}
+              disabled={!canSetClearsPlate}
+              className="mt-0.5 w-4 h-4 rounded border-bambu-dark-tertiary bg-bambu-dark text-bambu-green focus:ring-bambu-green disabled:opacity-60"
+            />
+            <span>
+              <span className="block text-sm text-white">{t('fileManager.clearsPlateOnUpload')}</span>
+              <span className="block text-xs text-bambu-gray">{t('fileManager.clearsPlateOnUploadHelp')}</span>
+            </span>
+          </label>}
 
           {/* File List */}
           {files.length > 0 && (

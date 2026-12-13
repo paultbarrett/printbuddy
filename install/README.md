@@ -285,7 +285,7 @@ sudo lsof -i :8000  # Linux/macOS
 
 ### Native Installation
 - Python 3.11+ (automatically installed if missing; on Ubuntu 22.04, whose own `python3` is 3.10, the installer adds the `python3.11` package)
-- Node.js 18+ (automatically installed if missing)
+- Node.js 22.12+ (automatically installed if missing or older; an update only warns about an older one)
 - Git (automatically installed if missing)
 - ~500MB disk space
 

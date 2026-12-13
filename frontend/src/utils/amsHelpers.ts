@@ -19,6 +19,8 @@ import {
   trayLayoutOf,
   unitAmsType,
 } from './trayIds';
+import { rackHotendForSlot } from './rackHotend';
+import type { NozzleRackSlot } from '../api/client';
 
 /**
  * Normalize color format from various sources for CSS rendering.
@@ -123,6 +125,16 @@ export function isAms3pUnit(unit: { id: number; ams_type?: number | null } | nul
   return !!unit && unitAmsType(unit.id, unit.ams_type) === AmsType.ZMULTI_B;
 }
 
+/**
+ * Whether any slot of a rack AMS (AMS 3H, AMS 3P) has its filament in its
+ * hotend, i.e. Unload all has work to do. The backend decides per slot
+ * (`in_hotend`): the AMS 3H from its tray state (#3531), the AMS 3P from its
+ * hotends, as it reports the same state for every slot (#3737).
+ */
+export function rackHasLoadedSlot(unit: { tray?: { in_hotend?: boolean | null }[] | null }): boolean {
+  return (unit.tray ?? []).some((tray) => tray.in_hotend === true);
+}
+
 /** How many slots a unit's card draws: a rack AMS's own (AMS 3H nine, AMS 3P seven), one for an AMS-HT, else four. */
 export function amsUnitSlotCount(unit: { id: number; ams_type?: number | null }): number {
   if (isAmsHtUnit(unit.id)) return 1;
@@ -131,12 +143,19 @@ export function amsUnitSlotCount(unit: { id: number; ams_type?: number | null })
 }
 
 /**
- * An AMS 3H slot's place on a 10-column card grid, as on the unit and in Bambu
- * Studio: 2, 4, 6, 8 in the back row, the odd slots in front, each back slot
- * half a slot to the right of the front one before it.
+ * A rack AMS slot's place on its card grid of half-slot columns, as on the
+ * unit: the even slots in the back row, the odd slots in front, each back slot
+ * half a slot to the right of the front one before it. The AMS 3H's nine slots
+ * take ten columns, the AMS 3P's seven take eight, so it is as wide as a
+ * four-slot AMS (#3899). See {@link rackSlotGridColumns}.
  */
-export function ams3hSlotGridPlacement(slotNumber: number): { gridRow: number; gridColumn: string } {
+export function rackSlotGridPlacement(slotNumber: number): { gridRow: number; gridColumn: string } {
   return { gridRow: slotNumber % 2 === 0 ? 1 : 2, gridColumn: `${slotNumber} / span 2` };
+}
+
+/** How many half-slot columns a rack AMS card's grid has: one more than its slots. */
+export function rackSlotGridColumns(slotCount: number): number {
+  return slotCount + 1;
 }
 
 /**
@@ -156,6 +175,31 @@ export function ams3hDryerGridColumns(drySlots: ReadonlyArray<number> | null | u
 /** A rack printer's external input as Bambu Studio names it: "Ext-n" feeds hotend n. */
 export function rackExternalLabel(trayId: number): string {
   return `Ext-${externalHotend(trayId) + 1}`;
+}
+
+/**
+ * The external input with filament that feeds rack AMS slot `slot`'s hotend.
+ * A physically empty rack slot shows it (#3927): its spool sits in the slot
+ * with the filament fed through the hotend's bypass inlet. The drying plan
+ * dries it as the slot's (backend drying_plan.bypass_trays, #3892).
+ */
+export function rackExternalForSlot<T extends { id?: number | null; tray_type?: string | null }>(
+  vtTrays: ReadonlyArray<T> | null | undefined,
+  slot: number,
+): T | undefined {
+  return vtTrays?.find((vt) => !!vt.tray_type && externalHotend(vt.id ?? 254) === slot);
+}
+
+/**
+ * Whether the unit's dryer heats `slot`, as the drying plan reads it (#3892):
+ * a rack AMS's drying-zone slots, every slot of an AMS 2 Pro or AMS HT.
+ */
+export function isDryerSlot(
+  unit: { id: number; ams_type?: number | null; module_type?: string | null; dryer_slots?: number[] | null },
+  slot: number,
+): boolean {
+  if (isAms3hUnit(unit) || isAms3pUnit(unit)) return (unit.dryer_slots ?? []).includes(slot);
+  return unit.module_type === 'n3f' || unit.module_type === 'n3s';
 }
 
 /**
@@ -366,6 +410,25 @@ export function colorDistance(
   return ciede2000(lab1, lab2);
 }
 
+// Below a just-noticeable difference (CIEDE2000 ~1.0): no eye tells the two apart (#3763).
+const FORCED_COLOR_MAX_DELTA_E = 1.0;
+
+/**
+ * Whether two colours count as the same colour for a forced colour match (#3763):
+ * the same six hex digits, or a perceptual difference below a just-noticeable
+ * one. A catalog colour and a slicer preset's often differ by a shade of
+ * rounding (55B688 against 55B687). The twin of `forced_colors_match` in
+ * backend/app/utils/color_utils.py; not the looser `colorsAreSimilar`.
+ */
+export function forcedColorsMatch(color1: string | undefined, color2: string | undefined): boolean {
+  const a = (color1 ?? '').replace('#', '').toLowerCase().slice(0, 6);
+  const b = (color2 ?? '').replace('#', '').toLowerCase().slice(0, 6);
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const distance = colorDistance(a, b);
+  return distance !== null && distance < FORCED_COLOR_MAX_DELTA_E;
+}
+
 /**
  * The closest colour match among `candidates`, or undefined if none is similar
  * enough to qualify.
@@ -375,9 +438,9 @@ export function colorDistance(
  * that order survives as the tie-break and Prefer Lowest still decides between
  * two equally close spools, which is the case it was actually for.
  *
- * This exists so the four matchers that pick a spool (`autoMatchFilament`,
- * `computeAmsMapping`, `computeMappingWithOverrides`, `computeMatchDetails`)
- * share one ranking rule instead of four copies of "first one within
+ * This exists so the matchers that pick a spool (`buildFilamentComparison`,
+ * which `computeAmsMapping` uses, and the multi-printer `autoPickTrays`)
+ * share one ranking rule instead of copies of "first one within
  * tolerance", which made the winner depend on AMS slot order.
  */
 export function findNearestSimilar<T>(
@@ -400,6 +463,31 @@ export function findNearestSimilar<T>(
     }
   }
 
+  return best;
+}
+
+/**
+ * The candidate whose colour is nearest to `requiredColor`, however far (#3917).
+ *
+ * The fallback when no candidate is close enough for `findNearestSimilar`:
+ * taking the first one of the type handed a magenta slot the black tray a
+ * later slot matched exactly. Ties, and candidates without a usable colour,
+ * keep the caller's order (slot order or the prefer-lowest sort).
+ */
+export function findNearestColor<T>(
+  candidates: T[],
+  requiredColor: string | undefined,
+  getColor: (candidate: T) => string | undefined,
+): T | undefined {
+  let best: T | undefined;
+  let bestDistance = Infinity;
+  for (const candidate of candidates) {
+    const distance = colorDistance(getColor(candidate), requiredColor) ?? Infinity;
+    if (best === undefined || distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
   return best;
 }
 
@@ -545,6 +633,11 @@ export interface ResolveTrayFillLevelInput {
   printerRemain: number | null | undefined;
   hasPrinterFillLevel: boolean;
   isCfsUnit?: boolean;
+  /**
+   * The printer measures this spool itself (an RFID spool). Only then does a
+   * positive printer reading win over an inventory at 0% (#676, #3738).
+   */
+  printerReadsSpool?: boolean;
 }
 
 export interface ResolvedTrayFillLevel {
@@ -568,8 +661,9 @@ export function resolveTrayFillLevel({
   printerRemain,
   hasPrinterFillLevel,
   isCfsUnit = false,
+  printerReadsSpool = true,
 }: ResolveTrayFillLevelInput): ResolvedTrayFillLevel {
-  const resolvedInventoryFill = (!isCfsUnit && inventoryFill === 0 && hasPrinterFillLevel && (printerRemain ?? -1) > 0)
+  const resolvedInventoryFill = (!isCfsUnit && printerReadsSpool && inventoryFill === 0 && hasPrinterFillLevel && (printerRemain ?? -1) > 0)
     ? null
     : inventoryFill;
   const cfsPrinterRemainLooksStaleFull = isCfsUnit && printerRemain === 100;
@@ -685,52 +779,6 @@ export function effectivePreferLowest(
 }
 
 /**
- * Auto-match a filament requirement to a loaded filament, respecting nozzle constraints.
- * Used by both single-printer (FilamentMapping) and multi-printer (InlineMappingEditor) paths.
- */
-export function autoMatchFilament(
-  req: { type?: string; color?: string; nozzle_id?: number | null },
-  loadedFilaments: { globalTrayId: number; amsId?: number; trayId?: number; type?: string; color?: string; extruderId?: number; remain?: number }[],
-  usedTrayIds: Set<number>,
-  preferLowest?: boolean,
-  inventoryByTrayId?: Map<number, number>,
-): typeof loadedFilaments[number] | undefined {
-  let nozzleFilaments = filterFilamentsByNozzle(loadedFilaments, req.nozzle_id);
-
-  if (preferLowest) {
-    nozzleFilaments = [...nozzleFilaments].sort((a, b) =>
-      compareSortKeys(
-        preferLowestSortKey(a, inventoryByTrayId),
-        preferLowestSortKey(b, inventoryByTrayId),
-      ),
-    );
-  }
-
-  const exactMatch = nozzleFilaments.find(
-    (f) =>
-      !usedTrayIds.has(f.globalTrayId) &&
-      filamentTypesCompatible(f.type, req.type) &&
-      normalizeColorForCompare(f.color) === normalizeColorForCompare(req.color)
-  );
-  const similarMatch = exactMatch
-    ? undefined
-    : findNearestSimilar(
-        nozzleFilaments.filter(
-          (f) => !usedTrayIds.has(f.globalTrayId) && filamentTypesCompatible(f.type, req.type),
-        ),
-        req.color,
-        (f) => f.color,
-      );
-  const typeOnlyMatch =
-    exactMatch || similarMatch
-      ? undefined
-      : nozzleFilaments.find(
-          (f) => !usedTrayIds.has(f.globalTrayId) && filamentTypesCompatible(f.type, req.type)
-        );
-  return exactMatch ?? similarMatch ?? typeOnlyMatch;
-}
-
-/**
  * Filter loaded filaments to those valid for a given nozzle requirement.
  * For single-nozzle printers (nozzle_id is null/undefined), returns all filaments.
  */
@@ -784,14 +832,25 @@ export function installedNozzleDiameters(
  * undefined when the printer hasn't reported nozzle hardware yet, letting the
  * caller keep its own default.
  * Diameter is the bare decimal string the status carries, e.g. "0.4" / "0.6".
+ *
+ * On a printer with a hotend rack (H3C, P3C) the slot `trayId` feeds its own
+ * hotend, whose diameter is the answer whichever hotend is on the toolhead.
  */
 export function resolveSlotNozzleDiameter(
   status: {
     nozzles?: { nozzle_diameter?: string }[];
     ams_extruder_map?: Record<string, number>;
+    ams?: ReadonlyArray<{ id: number; ams_type?: number | null }> | null;
+    vt_tray?: ReadonlyArray<{ id?: number | null }> | null;
+    nozzle_rack?: NozzleRackSlot[] | null;
   } | null | undefined,
   amsId: number,
+  trayId?: number,
 ): string | undefined {
+  if (trayId !== undefined) {
+    const hotendDiameter = rackHotendForSlot(status, amsId, trayId)?.nozzle?.nozzle_diameter;
+    if (hotendDiameter) return hotendDiameter;
+  }
   const nozzles = status?.nozzles;
   if (!nozzles || nozzles.length === 0) return undefined;
   const extruderIdx = status?.ams_extruder_map?.[String(amsId)] ?? 0;
@@ -1062,6 +1121,29 @@ export function resolveLoadedFilamentInfo({
  */
 export function toolSlotSpoolmanKey(toolId: number): { amsId: number; trayId: number } {
   return { amsId: Math.floor(toolId / 4), trayId: toolId % 4 };
+}
+
+/**
+ * The inventory fill to show for a slot, or null to show the AMS reading.
+ *
+ * An inventory at 0% yields when the AMS measures the spool and still reads
+ * filament on it (#676). Only an RFID spool is measured: without a tag the
+ * firmware reports a placeholder `remain` (100 on an A1 with AMS lite), which
+ * showed a used-up spool as full (#3738). The queue's filament check applies
+ * the same rule, so both call the spool the same.
+ */
+export function inventoryFillOverAms(
+  inventoryFill: number | null | undefined,
+  tray: {
+    tray_type?: string | null;
+    remain?: number | null;
+    tray_uuid?: string | null;
+    tag_uid?: string | null;
+  } | null | undefined,
+): number | null {
+  if (inventoryFill == null) return null;
+  const amsSeesFilament = !!tray?.tray_type && isBambuLabSpool(tray) && tray.remain != null && tray.remain > 0;
+  return inventoryFill === 0 && amsSeesFilament ? null : inventoryFill;
 }
 
 /**

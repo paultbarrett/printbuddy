@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -90,6 +91,8 @@ async def test_fetch_caches_under_vendor_scoped_key():
     # Cache probe + insert lookup (and any fallback vendor probes) all miss.
     db.execute = AsyncMock(return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=None)))
     db.add = MagicMock()
+    db.flush = AsyncMock()
+    db.begin_nested = MagicMock(return_value=contextlib.nullcontext())
 
     payload = {"name": "fdm_filament_pla", "vendor_marker": "BBL"}
 
@@ -162,6 +165,8 @@ async def test_preferred_vendor_queries_github_before_other_vendor_cache():
     db = MagicMock()
     db.execute = AsyncMock(return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=None)))
     db.add = MagicMock()
+    db.flush = AsyncMock()
+    db.begin_nested = MagicMock(return_value=contextlib.nullcontext())
 
     with (
         patch.object(orca_profiles, "get_cached_base_profile", new=AsyncMock(side_effect=fake_cached)),

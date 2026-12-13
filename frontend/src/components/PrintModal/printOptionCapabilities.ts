@@ -3,10 +3,11 @@ import type { PrintOptions } from './types';
 
 // Provider-gated Bambu print-start flags. The per-item preheat override is a
 // scheduler stage and the post-print outcome prompt (#1898) is Printbuddy-side
-// state, not firmware flags, so neither is part of this list.
+// state, as is a file that clears its own plate (#3576): not firmware flags, so
+// none of them is part of this list.
 export type PrintOptionKey = Exclude<
   keyof PrintOptions,
-  'preheat_override' | 'preheat_chamber_target_override' | 'confirm_outcome'
+  'preheat_override' | 'preheat_chamber_target_override' | 'confirm_outcome' | 'clears_plate'
 >;
 
 const ALL_PRINT_OPTIONS: PrintOptionKey[] = [

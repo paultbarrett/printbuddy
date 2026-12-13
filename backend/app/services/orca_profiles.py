@@ -17,6 +17,7 @@ from urllib.parse import quote
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.models.local_preset import LocalPreset
@@ -185,14 +186,23 @@ async def _store_cached_base_profile(
         existing.profile_type = profile_type
         existing.fetched_at = datetime.now(timezone.utc)
         return
-    db.add(
-        OrcaBaseProfile(
-            name=cache_name,
-            profile_type=profile_type,
-            setting=setting_json,
-            fetched_at=datetime.now(timezone.utc),
-        )
-    )
+    # Two lookups of the same cold name can both get here (the name is
+    # unique): the one that loses must not break the session it shares with
+    # its request. The insert runs in a savepoint, so a collision rolls back
+    # only that, and the other lookup has cached the same profile anyway.
+    try:
+        async with db.begin_nested():
+            db.add(
+                OrcaBaseProfile(
+                    name=cache_name,
+                    profile_type=profile_type,
+                    setting=setting_json,
+                    fetched_at=datetime.now(timezone.utc),
+                )
+            )
+            await db.flush()
+    except IntegrityError:
+        logger.debug("Base profile '%s' was cached by a concurrent lookup", cache_name)
 
 
 async def fetch_and_cache_base_profile(

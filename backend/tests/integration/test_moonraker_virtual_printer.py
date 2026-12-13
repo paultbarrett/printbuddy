@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.app.core.config import settings
 from backend.app.models.archive import PrintArchive
+from backend.app.models.library import LibraryFile
 from backend.app.models.print_queue import PrintQueueItem
 from backend.app.services.virtual_printer.manager import VirtualPrinterInstance
 
@@ -251,15 +252,15 @@ class TestVirtualPrinterHostEndpoint:
 
 @pytest.mark.asyncio
 @pytest.mark.integration
-async def test_gcode_upload_is_archived_and_queued_for_target(
+async def test_gcode_upload_is_stored_and_queued_for_target(
     test_engine,
     db_session: AsyncSession,
     printer_factory,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """Raw G-code from a Moonraker-compatible VP lands in the archive with its
-    header metadata and is queued for the configured non-Bambu printer."""
+    """Raw G-code from a Moonraker-compatible VP lands in the File Manager with
+    its header metadata and is queued for the configured non-Bambu printer."""
     monkeypatch.setattr(settings, "base_dir", tmp_path)
     monkeypatch.setattr(settings, "archive_dir", tmp_path / "archives")
     settings.archive_dir.mkdir(parents=True, exist_ok=True)
@@ -285,15 +286,18 @@ async def test_gcode_upload_is_archived_and_queued_for_target(
     upload.write_text(GCODE)
     await instance.on_file_received(upload, "192.0.2.20")
 
-    archive = (await db_session.execute(select(PrintArchive))).scalar_one()
-    assert archive.filename == "Benchy.gcode"
-    assert archive.print_time_seconds == 3723
-    assert archive.filament_used_grams == 12.34
-    assert archive.filament_type == "PLA, PETG"
-    assert archive.sliced_for_model == "Snapmaker U1"
+    # The upload is a File Manager file; its archive is made when it prints.
+    assert (await db_session.execute(select(PrintArchive))).scalar_one_or_none() is None
+    stored = (await db_session.execute(select(LibraryFile))).scalar_one()
+    assert stored.filename == "Benchy.gcode"
+    assert stored.file_metadata["print_time_seconds"] == 3723
+    assert stored.file_metadata["filament_used_grams"] == 12.34
+    assert stored.file_metadata["filament_type"] == "PLA, PETG"
+    assert stored.file_metadata["sliced_for_model"] == "Snapmaker U1"
 
     item = (await db_session.execute(select(PrintQueueItem))).scalar_one()
     assert item.printer_id == target.id
+    assert item.library_file_id == stored.id
     assert item.target_model is None
     assert item.plate_id is None
     assert item.manual_start is False
@@ -329,7 +333,7 @@ async def test_prusaslicer_bgcode_upload_reaches_prusalink_queue(
     tmp_path: Path,
 ):
     """PrusaSlicer (host type OctoPrint) sends binary G-code by default. It must
-    be accepted, archived with its metadata and queued for the Prusa target."""
+    be accepted, stored with its metadata and queued for the Prusa target."""
     from backend.tests.unit.test_gcode_archive_metadata import _write_bgcode
 
     monkeypatch.setattr(settings, "base_dir", tmp_path)
@@ -364,15 +368,15 @@ async def test_prusaslicer_bgcode_upload_reaches_prusalink_queue(
         )
     assert response.status_code == 201, response.text
 
-    archive = (await db_session.execute(select(PrintArchive))).scalar_one()
-    assert archive.filename == "Benchy_COREONE.bgcode"
-    assert archive.print_name == "Benchy_COREONE"
-    assert archive.sliced_for_model == "COREONE"
-    assert archive.filament_used_grams == 18.52
-    assert archive.thumbnail_path
+    stored = (await db_session.execute(select(LibraryFile))).scalar_one()
+    assert stored.filename == "Benchy_COREONE.bgcode"
+    assert stored.file_metadata["sliced_for_model"] == "COREONE"
+    assert stored.file_metadata["filament_used_grams"] == 18.52
+    assert stored.thumbnail_path
 
     item = (await db_session.execute(select(PrintQueueItem))).scalar_one()
     assert item.printer_id == prusa.id
+    assert item.library_file_id == stored.id
 
 
 @pytest.mark.asyncio

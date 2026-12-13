@@ -833,7 +833,7 @@ describe('PrintersPage', () => {
       render(<PrintersPage />);
 
       await screen.findByText('P1S Backup');
-      await user.click(await screen.findByRole('button', { name: 'Turn on' }));
+      await user.click(await screen.findByTitle('Send Panda Breath Turn on command'));
 
       await waitFor(() => {
         expect(postedBody).toEqual({ command: 'work_on', value: 'ON', device_id: 'DEVICE_B' });
@@ -2257,11 +2257,10 @@ describe('PrintersPage', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'S' }));
 
-      await waitFor(() => {
-        expect(screen.queryByText('Mark plate as cleared')).not.toBeInTheDocument();
-      });
-
-      const clearButton = screen.getByRole('button', { name: 'Mark plate as cleared' });
+      // The button appears once the status has loaded; the label text is not
+      // there before it either, so wait for the button itself (#3893).
+      const clearButton = await screen.findByRole('button', { name: 'Mark plate as cleared' });
+      expect(screen.queryByText('Mark plate as cleared')).not.toBeInTheDocument();
 
       fireEvent.click(clearButton);
 

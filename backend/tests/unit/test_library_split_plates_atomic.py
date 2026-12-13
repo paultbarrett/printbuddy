@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from backend.app.api.routes.library import slice_and_persist
+from backend.app.core.printer_scope import ALL_PRINTERS
 from backend.app.schemas.slicer import SliceRequest
 
 
@@ -64,6 +65,7 @@ async def test_split_plates_uses_discovered_ids_not_contiguous_range():
             extra_metadata=None,
             request=_slice_request(),
             current_user_id=1,
+            printer_scope=ALL_PRINTERS,
             job_id=None,
         )
 
@@ -112,6 +114,7 @@ async def test_split_plates_skips_persist_when_later_plate_fails():
             extra_metadata=None,
             request=_slice_request(),
             current_user_id=1,
+            printer_scope=ALL_PRINTERS,
             job_id=None,
         )
 

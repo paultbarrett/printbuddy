@@ -1,4 +1,4 @@
-import { isGcodeCompatible } from '../../utils/printer';
+import { isGcodeCompatible, isGcodeCompatibleWithPrinter } from '../../utils/printer';
 import type { VariantCandidate } from './VariantCandidates';
 
 /**
@@ -46,6 +46,11 @@ export function commonModel(files: VariantCandidate[]): string | null {
 export function filesIncompatibleWith(files: VariantCandidate[], targetModel: string | null): VariantCandidate[] {
   if (!targetModel) return [];
   return files.filter((f) => !isGcodeCompatible(f.sliced_for_model, targetModel));
+}
+
+/** Files one picked printer cannot run (see isGcodeCompatibleWithPrinter). */
+export function filesPrinterCannotRun(files: VariantCandidate[], printerModel: string): VariantCandidate[] {
+  return files.filter((f) => !isGcodeCompatibleWithPrinter(f.sliced_for_model, printerModel));
 }
 
 /** Files sliced for a different model than the printer's (exact comparison, like the single-file warning in index.tsx). */

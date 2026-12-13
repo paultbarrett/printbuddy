@@ -17,6 +17,7 @@ import copy
 import json
 from unittest.mock import MagicMock
 
+from backend.app.services import mqtt_ha_discovery as ha
 from backend.app.services.bambu_mqtt import BambuMQTTClient, resolve_external_spools_in_mapping
 from backend.app.services.printer_manager import ams_units_to_dicts, supports_chamber_heater, supports_chamber_temp
 from backend.app.utils.tray_ids import (
@@ -95,12 +96,17 @@ def _unit(client: BambuMQTTClient) -> dict:
 class TestModel:
     def test_the_codes_name_the_p3c(self):
         from backend.app.api.routes.slicer_presets import list_printer_models
+        from backend.app.services.virtual_printer.manager import MODEL_SERIAL_PREFIXES, VIRTUAL_PRINTER_MODELS
+        from backend.app.services.virtual_printer.mqtt_server import MODEL_PRODUCT_NAMES
         from backend.app.utils.printer_models import normalize_printer_model, normalize_printer_model_id
 
         assert normalize_printer_model_id("N11") == "P3C"
         assert normalize_printer_model("Bambu Lab P3C") == "P3C"
         # The known models presets are matched against, and the slice dialog's table.
         assert list_printer_models()["Bambu Lab P3C"] == "P3C"
+        assert VIRTUAL_PRINTER_MODELS["N11"] == MODEL_PRODUCT_NAMES["N11"] == "P3C"
+        # Studio's sn_prefix for the N11, and the reporter's first five characters.
+        assert MODEL_SERIAL_PREFIXES["N11"].startswith("33189")
 
     def test_it_has_steel_rods_and_its_progress_counts_the_start(self):
         from backend.app.utils.printer_models import get_rod_type, usage_progress
@@ -223,10 +229,24 @@ class TestStatusAndVersion:
         sent = json.loads(client._client.publish.call_args[0][1])["print"]
         assert (sent["ams_id"], sent["tray_id"], sent["slot_id"]) == (33, 6, 6)
 
-    def test_the_ams3p_cannot_be_loaded(self):
-        """Bambu: the AMS 3P has no automatic feeding; only an AMS 3H slot loads."""
-        client = _ingested()
-        client._client = MagicMock()
-        client.state.connected = True
-        assert client.ams_load_filament(41) is False
-        client._client.publish.assert_not_called()
+
+class TestHomeAssistantDiscovery:
+    def test_the_printer_has_a_door_entity(self):
+        config = ha.build_printer_config(
+            topic_prefix="printbuddy",
+            serial="P3C",
+            name="P3C",
+            model="P3C",
+            firmware_version="01.01.00.00",
+            temperatures=None,
+            vt_tray=None,
+        )
+        assert "door" in config["components"]
+
+    def test_the_ams3p_device(self):
+        (unit,) = ams_units_to_dicts(_ingested().state.raw_data["ams"], lambda *a: None)
+        assert ha.ams_model(unit) == "AMS 3P"
+        assert ha.ams_unit_name(unit) == "AMS 3P"
+        config = ha.build_ams_config(topic_prefix="printbuddy", serial="P3C", printer_name="P3C", unit=unit)
+        assert config["device"]["name"] == "P3C AMS 3P"
+        assert sorted(k for k in config["components"] if k.startswith("slot_")) == [f"slot_{n}" for n in range(1, 8)]

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type SliceJobProgress, type SliceJobState, type SliceJobStatus } from '../api/client';
 import { useToast } from './ToastContext';
+import { useAuth } from './AuthContext';
 import { AlertModal } from '../components/AlertModal';
 import { PrintModal } from '../components/PrintModal';
 
@@ -51,6 +52,9 @@ const TICK_INTERVAL_MS = 1000;
 
 const toastIdFor = (jobId: number) => `slice-job-${jobId}`;
 
+// The "Sliced X" toast carries an "Add to queue" action (#3880), so it stays up long enough to be clicked.
+const COMPLETED_TOAST_MS = 10_000;
+
 /** Decode percent-encoded characters in a filename so the toast doesn't
  * show `stormtrooper-helmet%20h2d.3mf` for files that came from a source
  * with URL-encoded names (MakerWorld API, S3 path tails, etc.). The
@@ -80,6 +84,11 @@ function formatElapsed(seconds: number): string {
 export function SliceJobTrackerProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { showToast, showPersistentToast, dismissToast } = useToast();
+  const { hasPermission } = useAuth();
+  // Read through a ref so completeJob (a dependency of the poll loop) doesn't change identity, and restart the
+  // poller, whenever the auth context hands out a new hasPermission.
+  const hasPermissionRef = useRef(hasPermission);
+  hasPermissionRef.current = hasPermission;
   const queryClient = useQueryClient();
   const [activeJobs, setActiveJobs] = useState<TrackedJob[]>([]);
   // A failed slice surfaces as an acknowledge-only modal, not a toast: the
@@ -87,7 +96,7 @@ export function SliceJobTrackerProvider({ children }: { children: ReactNode }) {
   // a 3s toast hides it before it can be read.
   const [sliceError, setSliceError] = useState<{ name: string; detail: string } | null>(null);
   // Sliced result to queue, set when a job tracked with `queueAfterSlice`
-  // completes. Opens the regular add-to-queue dialog so printer, AMS
+  // completes or when the toast's "Add to queue" is clicked. Opens the regular add-to-queue dialog so printer, AMS
   // mapping and schedule are picked exactly as for any other file.
   const [queueTarget, setQueueTarget] = useState<QueueTarget | null>(null);
 
@@ -214,23 +223,46 @@ export function SliceJobTrackerProvider({ children }: { children: ReactNode }) {
         // firing on essentially every slice (3MF inputs trigger the
         // embedded-settings fallback as a normal path) and just added
         // noise — see the trailing yellow toast complaint, removed.
+        // "Add to queue" opens the normal print dialog for the file the slice produced (a library file, or an
+        // archive when an archive was re-sliced). Only offered to users who can
+        // queue prints.
+        // Queueing an archive also takes the reprint permission (the Archives page's Reprint); a re-sliced archive
+        // belongs to whoever sliced it, so either reprint permission covers it.
+        const result = state.result;
+        const can = hasPermissionRef.current;
+        // Not when the job opens the dialog by itself (`queueAfterSlice`).
+        const target: QueueTarget | null =
+          !result || job.queueAfterSlice || !can('queue:create')
+            ? null
+            : state.kind === 'archive'
+              ? 'archive_id' in result && result.archive_id && (can('archives:reprint_own') || can('archives:reprint_all'))
+                ? { archiveId: result.archive_id, name: result.name }
+                : null
+              : 'library_file_id' in result && result.library_file_id
+                ? { libraryFileId: result.library_file_id, name: result.name }
+                : null;
         const splitCount =
-          state.result && 'library_file_ids' in state.result && state.result.library_file_ids
-            ? state.result.library_file_ids.length
-            : state.result && 'archive_ids' in state.result && state.result.archive_ids
-              ? state.result.archive_ids.length
+          result && 'library_file_ids' in result && result.library_file_ids
+            ? result.library_file_ids.length
+            : result && 'archive_ids' in result && result.archive_ids
+              ? result.archive_ids.length
               : 0;
-        showToast(
+        const message =
           splitCount > 1
             ? t('slice.completedToastSplit', 'Sliced {{count}} plates from {{name}}', {
                 count: splitCount,
                 name: prettifyFilename(job.sourceName),
               })
-            : t('slice.completedToast', 'Sliced {{name}}', {
-                name: prettifyFilename(job.sourceName),
-              }),
-          'success',
-        );
+            : t('slice.completedToast', 'Sliced {{name}}', { name: prettifyFilename(job.sourceName) });
+        // Split into several files, one dialog would queue only one of them.
+        if (target && splitCount <= 1) {
+          showToast(message, 'success', {
+            action: { label: t('slice.addToQueue', 'Add to queue'), onClick: () => setQueueTarget(target) },
+            durationMs: COMPLETED_TOAST_MS,
+          });
+        } else {
+          showToast(message, 'success');
+        }
         // The result normally lands next to its source, including on an
         // external mount. When the mount can't take it the file is still
         // kept — in managed storage — but the user has to be told, or they
@@ -347,7 +379,7 @@ export function SliceJobTrackerProvider({ children }: { children: ReactNode }) {
           mode="create"
           libraryFileId={queueTarget.libraryFileId}
           archiveId={queueTarget.archiveId}
-          archiveName={queueTarget.name}
+          archiveName={prettifyFilename(queueTarget.name)}
           onClose={() => setQueueTarget(null)}
           onSuccess={() => {
             setQueueTarget(null);

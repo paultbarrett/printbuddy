@@ -83,7 +83,7 @@ async def test_virtual_printer_print_queue_send_all_enqueues_each_plate(
     await instance._add_to_print_queue(upload_path, "192.0.2.10")
 
     result = await db_session.execute(
-        select(PrintQueueItem).where(PrintQueueItem.archive_id.isnot(None)).order_by(PrintQueueItem.position)
+        select(PrintQueueItem).where(PrintQueueItem.id != existing.id).order_by(PrintQueueItem.position)
     )
     queued = result.scalars().all()
 
@@ -102,8 +102,8 @@ async def test_virtual_printer_print_queue_applies_default_project(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    """A VP with a default project links the archive and every queue row to it."""
-    from backend.app.models.archive import PrintArchive
+    """A VP with a default project links the stored file and every queue row to it."""
+    from backend.app.models.library import LibraryFile
     from backend.app.models.project import Project
     from backend.app.models.virtual_printer import VirtualPrinter
 
@@ -138,5 +138,5 @@ async def test_virtual_printer_print_queue_applies_default_project(
     queued = (await db_session.execute(select(PrintQueueItem))).scalars().all()
     assert len(queued) == 3
     assert all(item.project_id == project.id for item in queued)
-    archive = (await db_session.execute(select(PrintArchive))).scalar_one()
-    assert archive.project_id == project.id
+    stored = (await db_session.execute(select(LibraryFile))).scalar_one()
+    assert stored.project_id == project.id

@@ -93,6 +93,19 @@ class TestTheUserTheEndpointExistsFor:
         assert "billing_enabled" in resp.json()
 
     @pytest.mark.asyncio
+    async def test_printbuddys_own_dialog_settings_are_there(self, async_client: AsyncClient, db_session):
+        """The missing-spool prompt and the Open Filament Database search follow the admin's choice."""
+        admin = await _setup_admin(async_client, "flagadmin1b")
+        op = await _create_operator(async_client, admin, username="flagop1b", permissions=["queue:create"])
+        db_session.add(Settings(key="warn_on_missing_spool_assignment", value="false"))
+        db_session.add(Settings(key="open_filament_database_enabled", value="true"))
+        await db_session.commit()
+
+        flags = (await async_client.get(FLAGS_URL, headers={"Authorization": f"Bearer {op}"})).json()
+        assert flags["warn_on_missing_spool_assignment"] is False
+        assert flags["open_filament_database_enabled"] is True
+
+    @pytest.mark.asyncio
     async def test_they_still_cannot_read_settings(self, async_client: AsyncClient):
         """The fix must not have widened SETTINGS_READ to get there."""
         admin = await _setup_admin(async_client, "flagadmin2")
@@ -112,6 +125,20 @@ class TestTheUserTheEndpointExistsFor:
 
         resp = await async_client.get(FLAGS_URL, headers={"Authorization": f"Bearer {op}"})
         assert resp.json()["billing_enabled"] is True
+
+
+@pytest.mark.integration
+class TestInventoryOverrideFlag3590:
+    @pytest.mark.asyncio
+    async def test_flag_is_readable_without_settings_read(self, async_client: AsyncClient, db_session):
+        admin = await _setup_admin(async_client, "flagadmin4")
+        op = await _create_operator(async_client, admin, username="flagop4", permissions=["cost_centers:read_own"])
+        headers = {"Authorization": f"Bearer {op}"}
+
+        assert (await async_client.get(FLAGS_URL, headers=headers)).json()["filament_override_inventory"] is False
+        db_session.add(Settings(key="filament_override_inventory", value="true"))
+        await db_session.commit()
+        assert (await async_client.get(FLAGS_URL, headers=headers)).json()["filament_override_inventory"] is True
 
 
 @pytest.mark.integration
@@ -148,10 +175,14 @@ class TestWhatItExposes:
             "currency",
             "check_updates",
             "queue_shortest_first",
+            "filament_override_inventory",
             "use_slicer_api",
             "open_in_slicer",
             "preferred_slicer",
             "disable_filament_warnings",
+            # Printbuddy's own.
+            "warn_on_missing_spool_assignment",
+            "open_filament_database_enabled",
             "prefer_lowest_filament",
             "per_printer_mapping_expanded",
             "default_filament_cost",
@@ -181,6 +212,8 @@ class TestWhatItExposes:
             # Withheld (None) from a caller outside that printer's scope.
             "default_printer_id",
             "has_gcode_snippets",
+            "label_printer_configured",
+            "label_printer_tape",
         }
 
     @pytest.mark.asyncio

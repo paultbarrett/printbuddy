@@ -1,5 +1,8 @@
 import { appAssetPath } from './assetPaths';
 import { api, type PrintQueueItem, type Printer, type PrinterStatus } from '../api/client';
+import { forcedColorsMatch } from './amsHelpers';
+import { mapModelCode } from './printerModel';
+import { PRINTER_MODEL_GROUPS } from './printerModels';
 
 const PRINTER_IMAGE_BASE = '/img/printers';
 const DEFAULT_PRINTER_IMAGE = `${PRINTER_IMAGE_BASE}/default.png`;
@@ -85,6 +88,7 @@ export function getPrinterImage(model: string | null | undefined): string {
 // at 60 and its firmware clamps anything higher.
 export const MAX_CHAMBER_TEMP_C = 65;
 
+
 // G-code interchange families (#2578). Mirrors backend GCODE_COMPAT_FAMILIES
 // in backend/app/utils/printer_models.py — keep the two in sync. A sliced 3MF
 // may target a different model ONLY within its family; everything else is
@@ -92,6 +96,18 @@ export const MAX_CHAMBER_TEMP_C = 65;
 const GCODE_COMPAT_FAMILIES: ReadonlyArray<ReadonlySet<string>> = [
   new Set(['X1', 'X1C', 'X1E', 'P1P', 'P1S']),
 ];
+// Bare names mapModelCode does not know (the backend's _GCODE_MODEL_ALIASES).
+const GCODE_MODEL_ALIASES: Readonly<Record<string, string>> = { X1CARBON: 'X1C', A1M: 'A1MINI' };
+
+// Any spelling to one form, as the backend's is_gcode_compatible does (#3843):
+// SSDP codes ("C12", which a saved printer's model can be) and long names
+// ("Bambu Lab X1 Carbon") first, or the dialog refuses a printer the queue
+// accepts.
+function gcodeModelKey(model: string): string {
+  const short = mapModelCode(model.trim().replace(/^bambu\s*lab\s+/i, ''));
+  const key = short.toUpperCase().replace(/[\s-]/g, '');
+  return GCODE_MODEL_ALIASES[key] ?? key;
+}
 
 /** True when G-code sliced for one model may be dispatched to the other.
  *  Unknown/missing metadata on either side returns true (can't validate). */
@@ -100,11 +116,29 @@ export function isGcodeCompatible(
   targetModel: string | null | undefined,
 ): boolean {
   if (!slicedForModel || !targetModel) return true;
-  const norm = (m: string) => m.trim().toUpperCase().replace(/[\s-]/g, '');
-  const a = norm(slicedForModel);
-  const b = norm(targetModel);
+  const a = gcodeModelKey(slicedForModel);
+  const b = gcodeModelKey(targetModel);
   if (a === b) return true;
   return GCODE_COMPAT_FAMILIES.some((family) => family.has(a) && family.has(b));
+}
+
+const BAMBU_MODELS: ReadonlySet<string> = new Set(
+  PRINTER_MODEL_GROUPS.filter((group) => group.label.startsWith('Bambu Lab')).flatMap((group) =>
+    group.options.map((option) => gcodeModelKey(option.value)),
+  ),
+);
+
+/** {@link isGcodeCompatible} for one printer the user picked (the backend's
+ *  named_printer_mismatch_message). Other makers' model names are free text and
+ *  differ from the slicer's own, so a difference says nothing unless a Bambu
+ *  Lab printer is on one side of it. */
+export function isGcodeCompatibleWithPrinter(
+  slicedForModel: string | null | undefined,
+  printerModel: string | null | undefined,
+): boolean {
+  if (!slicedForModel || !printerModel) return true;
+  if (!BAMBU_MODELS.has(gcodeModelKey(slicedForModel)) && !BAMBU_MODELS.has(gcodeModelKey(printerModel))) return true;
+  return isGcodeCompatible(slicedForModel, printerModel);
 }
 
 export function getWifiStrength(rssi: number): { labelKey: string; color: string; bars: number } {
@@ -114,6 +148,7 @@ export function getWifiStrength(rssi: number): { labelKey: string; color: string
   if (rssi >= -80) return { labelKey: 'printers.wifiSignal.weak', color: 'text-orange-400', bars: 1 };
   return { labelKey: 'printers.wifiSignal.veryWeak', color: 'text-red-400', bars: 1 };
 }
+
 
 /** Gcode states with no print loaded. */
 export const IDLE_PRINTER_STATES = ['IDLE', 'FINISH', 'FAILED'];
@@ -152,19 +187,41 @@ export function isPrinterCurrentlyDispatchable(status: PrinterStatus | undefined
  *   than the data available.
  * @returns Array of compatible queue items
  */
+/**
+ * The alternative of a queue job that a printer of ``printerModel`` would print
+ * (#3815), or undefined for a job without alternatives or an unknown model.
+ */
+export function queueAlternativeFor(item: PrintQueueItem, printerModel?: string | null) {
+  const model = printerModel?.toLowerCase();
+  if (!model || !item.variants?.length) return undefined;
+  return item.variants.find((v) => v.target_model.toLowerCase() === model);
+}
+
 export function filterCompatibleQueueItems(
   items: PrintQueueItem[],
   loadedFilamentTypes?: Set<string>,
   loadedFilaments?: Set<string>,
-  loadedVariants?: Set<string>
+  loadedVariants?: Set<string>,
+  printerModel?: string | null,
 ): PrintQueueItem[] {
-  return items.filter(item => {
+  return items.filter(job => {
     // A job bound to one printer has no printer left to choose, and the backend
     // never gates it on filament: the scheduler maps its trays at dispatch. Such
     // a job can carry overrides — one moved from "Any P2S" to a specific P2S
     // keeps its colour (#3133) — and filtering on them would hide a job that is
     // going to run from the card of the printer it is going to run on.
-    if (item.printer_id != null) return true;
+    if (job.printer_id != null) return true;
+
+    // A job with alternatives is checked against the one for this printer's
+    // model, as the scheduler does: each slice has its own filament needs (#3815).
+    const alternative = queueAlternativeFor(job, printerModel);
+    const item = alternative
+      ? {
+          ...job,
+          required_filament_types: alternative.required_filament_types ?? null,
+          filament_overrides: alternative.filament_overrides ?? null,
+        }
+      : job;
 
     // Type check: all required filament types must be loaded
     if (item.required_filament_types && item.required_filament_types.length > 0 && loadedFilamentTypes !== undefined) {
@@ -184,16 +241,25 @@ export function filterCompatibleQueueItems(
       // override carries a tray_info_idx, the same variant too (a loaded tray with a
       // blank idx still satisfies it, matching the backend's type+colour fallback).
       if (forceOverrides.length > 0) {
+        // A colour no eye tells apart counts as the same colour (#3763), as in the scheduler.
+        const holds = (keys: Iterable<string>, oType: string, oColor: string, idx?: (key: string) => boolean) =>
+          Array.from(keys).some(key => {
+            const [type, color] = key.split(':');
+            return type === oType && forcedColorsMatch(color, oColor) && (!idx || idx(key));
+          });
         const allForceMatch = forceOverrides.every(o => {
           const oType = (o.type || '').toUpperCase();
           const oColor = (o.color || '').replace('#', '').toLowerCase().slice(0, 6);
           const oIdx = o.tray_info_idx || '';
           // No variant on the override, or no variant data supplied → type+colour only.
           if (!oIdx || loadedVariants === undefined) {
-            return loadedFilaments.has(`${oType}:${oColor}`);
+            return holds(loadedFilaments, oType, oColor);
           }
           // Variant-specific: same idx, or a same-colour tray that reports no idx.
-          return loadedVariants.has(`${oType}:${oColor}:${oIdx}`) || loadedVariants.has(`${oType}:${oColor}:`);
+          return holds(loadedVariants, oType, oColor, key => {
+            const keyIdx = key.split(':')[2] ?? '';
+            return keyIdx === oIdx || keyIdx === '';
+          });
         });
         if (!allForceMatch) return false;
       }

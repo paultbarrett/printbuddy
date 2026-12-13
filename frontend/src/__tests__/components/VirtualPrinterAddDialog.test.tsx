@@ -37,7 +37,7 @@ describe('VirtualPrinterAddDialog', () => {
 
     await waitFor(() => {
       expect(multiVirtualPrinterApi.create).toHaveBeenCalledWith(
-        expect.objectContaining({ protocol: 'bambu', mode: 'archive' }),
+        expect.objectContaining({ protocol: 'bambu', mode: 'library' }),
       );
     });
   });

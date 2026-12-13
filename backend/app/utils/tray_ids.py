@@ -27,6 +27,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import overload
 
 
 class AmsType(IntEnum):
@@ -115,9 +116,59 @@ def rack_slot_count(ams_type: object) -> int:
     return RACK_SLOT_COUNTS.get(ams_type, 0) if isinstance(ams_type, int) else 0
 
 
+def is_rack_tray_id(tray_id: object) -> bool:
+    """Whether ``tray_id`` names a rack AMS slot: the AMS 3H's 28-36 or the AMS 3P's 37-43."""
+    return isinstance(tray_id, int) and (tray_id in _AMS3H_TRAY_IDS or tray_id in _AMS3P_TRAY_IDS)
+
+
+# Tray state of an AMS 3H slot whose filament is in its hotend (26: held at the inlet, #3531).
+RACK_TRAY_IN_HOTEND = 27
+
+
+def rack_slot_in_hotend(
+    ams_type: object, ams_id: int, slot: int, tray_state: object, nozzle_rack: Iterable[object] | None
+) -> bool | None:
+    """Whether rack AMS slot ``slot`` has its filament in its hotend; None for any other unit.
+
+    The AMS 3H says so in the tray's state (27). The AMS 3P reports state 27
+    for every slot, loaded, unloaded or without a hotend at all, so there the
+    hotend's own ``snow`` decides: ``(ams_id << 8) | slot`` while it holds that
+    slot's filament (#3737).
+    """
+    if ams_type == AmsType.ZMULTI_B:
+        loaded = (ams_id << 8) | slot
+        return any(isinstance(n, dict) and _as_int(n.get("snow")) == loaded for n in nozzle_rack or ())
+    if ams_type == AmsType.ZMULTI_A:
+        return _as_int(tray_state) == RACK_TRAY_IN_HOTEND
+    return None
+
+
 def is_ams_ht_id(ams_id: object) -> bool:
     """Whether ``ams_id`` is an AMS-HT unit (128-135, one tray each)."""
     return isinstance(ams_id, int) and not isinstance(ams_id, bool) and ams_id in AMS_HT_IDS
+
+
+@overload
+def ams_ht_from_flat_mapping(mapping: list[int]) -> list[int]: ...
+@overload
+def ams_ht_from_flat_mapping(mapping: object) -> object: ...
+def ams_ht_from_flat_mapping(mapping: object) -> object:
+    """A flat ``ams_mapping`` with each AMS-HT tray given as its unit id.
+
+    The printer's reply to a print started on its screen names the AMS-HT as
+    ``ams_id * 4``, 512 for unit 128 (#3947). Printbuddy's global id for that
+    tray is the unit id, so 512 read as a tray of a unit 512 that has no
+    spool, and the AMS-HT's usage was left to its remain% reading. No other
+    tray id is 512 or above. Anything that is not a list is returned as is.
+    """
+    if not isinstance(mapping, list):
+        return mapping
+    return [
+        value // 4
+        if isinstance(value, int) and not isinstance(value, bool) and value % 4 == 0 and is_ams_ht_id(value // 4)
+        else value
+        for value in mapping
+    ]
 
 
 def unit_ams_type(ams_id: int, info: object = None) -> AmsType:
@@ -417,3 +468,46 @@ def mapped_trays_with_slot(mapping_raw: object, local_slot: int) -> dict[int, in
         if slot == local_slot and (ams_id in _REGULAR_WIRE_AMS_IDS or is_ams_ht_id(ams_id)):
             found[tray] = ams_id
     return found
+
+
+def reconcile_use_ams(
+    ams_mapping: Iterable[int | str | None],
+    use_ams: bool,
+    layout: TrayLayout = _NO_LAYOUT,
+    *,
+    plate_uses_only_external: bool = False,
+) -> bool:
+    """The ``use_ams`` a single-nozzle printer is sent for ``ams_mapping``: the mapping decides the feed.
+
+    The MQTT command builder applies this (see ``start_print``), and the
+    scheduler judges a job's filament permissions (#3522) on the same answer,
+    so the two can't drift apart. Two corrections:
+
+    * A real tray (0-253, not an external input) turns the AMS on, even if the
+      job arrived with it off (#2595), unless the caller worked out from the
+      plate's own filament list that it prints only from the spool holder and
+      the real tray belongs to another plate (#3087).
+    * Only explicit external selections turn it off. An unresolved slot (-1)
+      does neither (#2589).
+
+    Entries must read as integers; anything else raises, as it would when sent.
+    """
+    entries = list(ams_mapping)
+    if not entries:
+        return use_ams
+    has_real_tray = any(t is not None and 0 <= int(t) <= 253 and not layout.is_external(int(t)) for t in entries)
+    all_external = all(t is None or int(t) >= 254 or layout.is_external(int(t)) for t in entries)
+    if has_real_tray and not use_ams and not plate_uses_only_external:
+        return True
+    if use_ams and all_external:
+        return False
+    return use_ams
+
+
+def reports_no_ams(raw_data: object) -> bool:
+    """Whether a printer's raw state positively reports no AMS attached (#3356).
+
+    An empty ``ams`` list is that report; a missing key means no AMS push has
+    been handled yet (a reconnect), which says nothing.
+    """
+    return isinstance(raw_data, Mapping) and raw_data.get("ams") == []

@@ -363,6 +363,7 @@ describe('SettingsPage', () => {
       });
 
       await user.click(screen.getByText('Workflow'));
+      await user.click(await screen.findByText('Slicer & Pipelines'));
 
       await waitFor(() => {
         expect(screen.getByText('Preferred Slicer')).toBeInTheDocument();
@@ -378,6 +379,7 @@ describe('SettingsPage', () => {
       });
 
       await user.click(screen.getByText('Workflow'));
+      await user.click(await screen.findByText('Slicer & Pipelines'));
 
       await waitFor(() => {
         const slicerSelect = screen.getAllByDisplayValue('Bambu Studio');
@@ -405,6 +407,7 @@ describe('SettingsPage', () => {
       render(<SettingsPage />);
 
       await user.click(await screen.findByText('Workflow'));
+      await user.click(await screen.findByText('Slicer & Pipelines'));
       const button = await screen.findByRole('button', { name: 'Test slicer connection' });
       await user.click(button);
 
@@ -433,6 +436,7 @@ describe('SettingsPage', () => {
       render(<SettingsPage />);
 
       await user.click(await screen.findByText('Workflow'));
+      await user.click(await screen.findByText('Slicer & Pipelines'));
       await user.click(await screen.findByRole('button', { name: 'Test slicer connection' }));
 
       await waitFor(() => {
@@ -453,6 +457,7 @@ describe('SettingsPage', () => {
       });
 
       await user.click(screen.getByText('Workflow'));
+      await user.click(await screen.findByText('Printing'));
 
       await waitFor(() => {
         expect(screen.getByText('Bambu Lab print-start options')).toBeInTheDocument();
@@ -1285,6 +1290,7 @@ describe('SettingsPage', () => {
       });
 
       await user.click(screen.getByText('Workflow'));
+      await user.click(await screen.findByText('Printing'));
 
       await waitFor(() => {
         expect(screen.getByText('Default Print Options')).toBeInTheDocument();
@@ -1305,6 +1311,7 @@ describe('SettingsPage', () => {
       });
 
       await user.click(screen.getByText('Workflow'));
+      await user.click(await screen.findByText('Printing'));
 
       await waitFor(() => {
         expect(screen.getByText(/overridden per print in the print dialog/)).toBeInTheDocument();
@@ -2416,27 +2423,45 @@ describe('SettingsPage', () => {
       );
     });
 
-    it('renders Queue & Dispatch + Pipelines sub-tabs under Workflow', async () => {
-      render(<SettingsPage />);
-      const user = userEvent.setup();
-      await waitFor(() => {
-        // Workflow tab in the sidebar — exact match to avoid colliding with
-        // "Print Queue" or "Queue Settings" labels elsewhere on the page.
-        expect(screen.getByRole('button', { name: 'Workflow' })).toBeInTheDocument();
-      });
-      await user.click(screen.getByRole('button', { name: 'Workflow' }));
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Queue & Dispatch/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^Pipelines$/i })).toBeInTheDocument();
-      });
-    });
-
-    it('clicking Pipelines sub-tab shows the empty-state hint and updates the URL', async () => {
+    const openWorkflow = async () => {
       render(<SettingsPage />);
       const user = userEvent.setup();
       await waitFor(() => expect(screen.getByRole('button', { name: 'Workflow' })).toBeInTheDocument());
       await user.click(screen.getByRole('button', { name: 'Workflow' }));
-      await user.click(screen.getByRole('button', { name: /^Pipelines$/i }));
+      return user;
+    };
+
+    it('renders the four sub-tabs under Workflow', async () => {
+      await openWorkflow();
+      await waitFor(() => {
+        for (const name of ['Queue & Dispatch', 'Printing', 'Filament Matching', 'Slicer & Pipelines']) {
+          expect(screen.getByRole('button', { name })).toBeInTheDocument();
+        }
+      });
+    });
+
+    it('shows each card on its own sub-tab only', async () => {
+      const user = await openWorkflow();
+      const tabs: [string, string[]][] = [
+        ['Queue & Dispatch', ['card-plate', 'card-staggered', 'card-dispatch-order', 'card-concurrent-uploads', 'card-drying']],
+        ['Printing', ['card-print-options', 'card-preheat', 'card-gcode', 'card-temp-fan-presets']],
+        ['Filament Matching', ['card-loaded-filament', 'card-reread-spools', 'card-inventory-colours']],
+        ['Slicer & Pipelines', ['card-slicer', 'card-pipelines']],
+      ];
+      const all = tabs.flatMap(([, ids]) => ids);
+      for (const [name, ids] of tabs) {
+        await user.click(screen.getByRole('button', { name }));
+        await waitFor(() => {
+          for (const id of all) {
+            expect(document.getElementById(id) !== null).toBe(ids.includes(id));
+          }
+        });
+      }
+    });
+
+    it('clicking Slicer & Pipelines shows the empty-state hint and updates the URL', async () => {
+      const user = await openWorkflow();
+      await user.click(screen.getByRole('button', { name: 'Slicer & Pipelines' }));
 
       await waitFor(() => {
         expect(screen.getByText(/No pipelines yet/i)).toBeInTheDocument();
@@ -2444,6 +2469,30 @@ describe('SettingsPage', () => {
         expect(window.location.search).toContain('tab=queue');
         expect(window.location.search).toContain('sub=pipelines');
       });
+    });
+
+    it('opens the sub-tab named in the URL', async () => {
+      window.history.replaceState({}, '', '/settings?tab=queue&sub=filament');
+      render(<SettingsPage />);
+      await waitFor(() => expect(document.getElementById('card-loaded-filament')).not.toBeNull());
+      expect(document.getElementById('card-plate')).toBeNull();
+    });
+
+    it('opens the sub-tab holding the card an old link names', async () => {
+      window.history.replaceState({}, '', '/settings?tab=queue#card-gcode');
+      render(<SettingsPage />);
+      await waitFor(() => expect(document.getElementById('card-gcode')).not.toBeNull());
+      expect(document.getElementById('card-plate')).toBeNull();
+    });
+
+    it('the settings search opens the sub-tab holding the card', async () => {
+      render(<SettingsPage />);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Workflow' })).toBeInTheDocument());
+      await userEvent.type(screen.getByPlaceholderText(/Search settings/), 'g-code injection');
+      await userEvent.click(await screen.findByText('G-code Injection', { selector: 'button *, button' }));
+
+      await waitFor(() => expect(document.getElementById('card-gcode')).not.toBeNull());
+      expect(window.location.search).toContain('sub=printing');
     });
   });
 
@@ -2502,6 +2551,7 @@ describe('SettingsPage', () => {
       const user = userEvent.setup();
       await waitFor(() => expect(screen.getByRole('button', { name: 'Workflow' })).toBeInTheDocument());
       await user.click(screen.getByRole('button', { name: 'Workflow' }));
+      await user.click(screen.getByRole('button', { name: 'Printing' }));
       return user;
     };
 

@@ -8,10 +8,10 @@ import { Card, CardContent } from './Card';
 import { Button } from './Button';
 import { useToast } from '../contexts/ToastContext';
 
-type Mode = 'archive' | 'review' | 'queue' | 'proxy';
+type Mode = 'library' | 'review' | 'queue' | 'proxy';
 
 const MODE_LABELS: Record<string, string> = {
-  archive: 'archive',
+  library: 'library',
   review: 'review',
   queue: 'queue',
   proxy: 'proxy',
@@ -28,20 +28,20 @@ export function VirtualPrinterAddDialog({ onClose }: VirtualPrinterAddDialogProp
 
   const [name, setName] = useState('');
   const [protocol, setProtocol] = useState<VirtualPrinterProtocol>('bambu');
-  const [mode, setMode] = useState<Mode>('archive');
+  const [mode, setMode] = useState<Mode>('library');
   const [targetPrinterId, setTargetPrinterId] = useState<number | null>(null);
 
   const isMoonraker = protocol === 'moonraker';
   const availableModes: readonly Mode[] = isMoonraker
-    ? (['archive', 'review', 'queue'] as const)
-    : (['archive', 'review', 'queue', 'proxy'] as const);
+    ? (['library', 'review', 'queue'] as const)
+    : (['library', 'review', 'queue', 'proxy'] as const);
   // Proxy mode targets a Bambu printer; Moonraker-compatible VPs target the rest.
   const showTargetPrinter = isMoonraker ? mode === 'queue' : mode === 'proxy';
 
   const handleProtocolChange = (next: VirtualPrinterProtocol) => {
     setProtocol(next);
     setTargetPrinterId(null);
-    if (next === 'moonraker' && mode === 'proxy') setMode('archive');
+    if (next === 'moonraker' && mode === 'proxy') setMode('library');
   };
 
   const { data: printers } = useQuery({
